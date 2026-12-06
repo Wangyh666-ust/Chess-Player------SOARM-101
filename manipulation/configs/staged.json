@@ -1,0 +1,10 @@
+{
+  "stage_timeout_s": 40.0,
+  "joint_tolerance_rad": 0.034906585,
+  "arrival_dwell_s": 0.2,
+  "grasp_hold_s": 0.3,
+  "release_settle_s": 0.6,
+  "opening_tolerance_rad": 0.01,
+  "max_local_joint_delta_rad": 0.35,
+  "pose_adjustment_m": 0.003
+}

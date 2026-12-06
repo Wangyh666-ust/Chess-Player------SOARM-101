@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "xy_error_m": 0.003,
+  "tilt_deg": 10.0,
+  "support_N": 0.005,
+  "support_before_open_s": 0.06,
+  "settle_s": 0.6,
+  "home_error_deg": 2.0,
+  "target_clearance_m": 0.0005,
+  "neighbour_displacement_m": 0.002,
+  "forbidden_contact_N": 0.01,
+  "lift_m": 0.003,
+  "note": "Development criteria, not hardware validation. Neighbour displacement bound needs resting-drift validation. Drop detection uses the frozen runner's gap/relative-velocity heuristic."
+}

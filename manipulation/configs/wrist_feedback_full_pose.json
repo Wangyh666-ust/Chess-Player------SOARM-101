@@ -1,0 +1,10 @@
+{
+  "period_s": 0.1,
+  "latency_s": 0.08,
+  "position_std_m": 0.001,
+  "yaw_std_deg": 3.0,
+  "tilt_std_deg": 1.0,
+  "dropout_probability": 0.1,
+  "confidence": 0.9,
+  "seed": 7
+}

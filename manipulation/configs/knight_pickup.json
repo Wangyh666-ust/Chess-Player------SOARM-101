@@ -1,0 +1,11 @@
+{
+  "reference_run": "runs/robot-calibration/d4-supervised-knight-pickup-1796117320772442206",
+  "reference_frame": 48,
+  "reference_square": "d4",
+  "height_above_taught_mm": 1.5,
+  "grasp_forward_mm": 2.0,
+  "grasp_tolerance_mm": 3.0,
+  "supervised_closing_goal_ticks": 2084,
+  "aligned_reference_closing_goal_ticks": 2080,
+  "r36_loaded_replay_ticks": 2088
+}

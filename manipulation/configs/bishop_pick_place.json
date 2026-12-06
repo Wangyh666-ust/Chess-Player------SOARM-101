@@ -1,0 +1,32 @@
+{
+  "piece": "bishop",
+  "source": "runs/robot-calibration/manual-piece-round-trips-1795689132735695362/reviewed-round-trips.json",
+  "fk_measurements": "runs/manipulation/full-transfer-six-pieces-r1/archive-evidence.json",
+  "trials": [
+    5,
+    6
+  ],
+  "pickup": {
+    "height_correction_mm": 1.5,
+    "fixed_tip_height_mm": 11.01,
+    "opening_window_ticks": [
+      2173,
+      2203
+    ],
+    "closing_goal_ticks": 2109,
+    "loaded_window_ticks": [2118, 2121],
+    "loaded_encoder_ticks": 2119,
+    "pitch_deg": 83.977,
+    "wrist_roll_ticks_by_source": {
+      "e4": 2026,
+      "f4": 2026
+    }
+  },
+  "place": {
+    "pre_open_fixed_tip_height_mm": 10.849,
+    "opening_window_ticks": [
+      2173,
+      2203
+    ]
+  }
+}

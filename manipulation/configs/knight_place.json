@@ -1,0 +1,15 @@
+{
+  "reference_run": "runs/robot-calibration/b5-placement-powered-r37",
+  "hover_piece_base_gap_mm": [3.0, 6.0],
+  "hover_center_radius_mm": 3.0,
+  "heading_tolerance_deg": 5.0,
+  "planned_piece_base_gap_mm": 0.65,
+  "release_piece_base_gap_mm": [-0.30, 5.0],
+  "release_center_radius_mm": 5.0,
+  "lowering_first_read_overshoot_ticks": 4,
+  "hover_lead_outward_mm": 1.6,
+  "hover_lead_counterclockwise_mm": 0.18,
+  "hover_compensation_source": "runs/robot-calibration/session1-demo-bench-lf1spyv5",
+  "b5_file_bias_mm": 2.2,
+  "b5_file_bias_source": "runs/robot-calibration/d4-b5-powered-r20"
+}
