@@ -63,15 +63,12 @@ def move_trial(source, destination, position, yaw_deg, offset_mm, *, replay=Fals
 
 def screen_move(trial, pose, registration, hardware, profile, limits, output, poll):
     """Run the nominal transfer and observation screens on a live or archived passive snapshot."""
-    import numpy as np
-    from robot_calibration.collection.start_registration import level_pose, median_fit
+    from robot_calibration.collection.start_registration import rank1_edge_mm
     from robot_calibration.records import JOINTS
     if pose['torque'] != dict.fromkeys(JOINTS, 0):
         raise ValueError('The transfer screen needs six torque-off readings')
-    board_from_base = np.linalg.inv(level_pose(median_fit(registration)['q']))
-    # Board Y starts at the playing edge of rank 1 and increases toward rank 8.
     print(f'Rank-1 playing edge from arm base origin along board +Y: '
-          f'{-1000 * board_from_base[1, 3]:.1f} mm', flush=True)
+          f'{rank1_edge_mm(registration):.1f} mm', flush=True)
     screen_from_encoders(trial, pose['final'], registration, hardware, profile, limits, output, poll)
 
 

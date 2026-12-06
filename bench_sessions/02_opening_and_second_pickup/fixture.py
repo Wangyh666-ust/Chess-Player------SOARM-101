@@ -5,12 +5,12 @@ import subprocess
 import time
 
 import chess
-import numpy as np
 
 from gameplay import chess_game as game
 from manipulation.controller import pick_and_place as transfer
 from robot_calibration.collection.collect_robot_calibration import read_limits
 from robot_calibration.collection.start_registration import BENCH_CELL_PITCH_M, level_pose, median_fit
+from robot_calibration.collection.start_registration import rank1_edge_mm as edge_mm
 from robot_calibration.records import JOINTS, read_json, sha256, write_json
 
 ARCHIVE = Path('runs/manipulation')
@@ -102,10 +102,6 @@ def surveyed_trial(board, survey, *, archive=False):
                                         pitch_deg=candidate['pitch_deg'], roll_deg=candidate['roll_deg'],
                                         entry_height_mm=candidate['height_mm'])
     return trial
-
-
-def edge_mm(registration):
-    return float(-1000 * np.linalg.inv(level_pose(median_fit(registration)['q']))[1, 3])
 
 
 def phase_evidence(folder):

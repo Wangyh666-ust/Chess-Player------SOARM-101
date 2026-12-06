@@ -185,6 +185,12 @@ def median_fit(samples):
                 residuals_m=np.median([s['residuals_m'] for s in samples], axis=0).tolist())
 
 
+def rank1_edge_mm(registration):
+    """Signed distance from the base origin to the playing edge along board +Y."""
+    board_from_base = np.linalg.inv(level_pose(median_fit(registration)['q']))
+    return float(-1000 * board_from_base[1, 3])
+
+
 def displacement(reference, current, square):
     point = board_landmark(square, BENCH_CELL_PITCH_M, 0.)
     old, new = reference['q'], current['q']
