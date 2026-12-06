@@ -2,7 +2,7 @@
 
 Generate legal chess setups, render them from fixed and arm cameras with randomized
 diffuse lighting, and check the images and labels before using them for training.
-No input games or PGN files are required. Run every command below from the project root.
+Run the commands below from the project root. For the detector trained on synthetic board crops and then fine-tuned on real images, see the [deployed seed-0 model card](../../recognition/MODEL.md).
 
 ## Workflow
 
@@ -621,8 +621,7 @@ Blender-specific diffuser-axis test is skipped by ordinary Python; run it in Ble
 | `references/` | Original photographs, published annotated examples, provenance and fitted camera information. Keep these as inputs. |
 
 Each pilot's `config.json` contains its experiment settings. Results are
-regenerable and excluded from Git, so result links below may be absent in a fresh
-clone. Pilots are diagnostic experiments; they are not required to generate a dataset.
+generated locally under each pilot's `results/` directory. Pilots are diagnostic experiments; they are not required to generate a dataset.
 
 Reference provenance is recorded in `references/source.json` and historical camera fits
 in `references/camera-fit.json` and `references/fixed-camera-match.json`.
@@ -703,9 +702,8 @@ view from **52.1 to 39.7/255**, about 24% lower. This weakens highlights and sha
 cues without making the scene unusably dark. It is a potential detection challenge,
 not a measured accuracy drop.
 
-Evidence remains in [the selected comparisons](pilots/lighting_bounds/results/selected_comparison.jpg),
-[the full metrics](pilots/lighting_bounds/results/summary.json), and
-[verification counts and source hashes](pilots/lighting_bounds/results/verification.json).
+The [bounds pilot](pilots/lighting_bounds/run.py) writes `selected_comparison.jpg`,
+`summary.json` and `verification.json` under `pilots/lighting_bounds/results/`.
 The sweep used one 24-piece arrangement, two camera poses, 24 Cycles samples,
 denoising, and images of 559×428 (fixed) and 640×360 (arm). Geometry, exposure
 and materials were held constant. These are image-space checks guided by the
@@ -724,7 +722,7 @@ Rejected probes are diagnostics, not training samples.
 3. Compare predictions with synthetic ground truth. Measure missed pieces, false
    detections, colour/type errors and, if testing the full recognition pipeline,
    square-assignment errors. Report fixed and arm results separately, plus fused
-   results if fusion is implemented. Define visible versus full projected boxes
+   results when exercising the two-camera service. Define visible versus full projected boxes
    consistently before calculating overlap-based scores.
 4. Expand or shrink one bound at a time, then test combinations. Keep the current
    visual-quality checks: an image should not enter training merely because it

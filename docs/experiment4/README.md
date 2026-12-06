@@ -1,6 +1,6 @@
 # Experiment 4 · supervised rank-4 alignment
 
-Collect 24 whole training trials, then 24 whole trials in a separately registered session. Each session has eight deliberately offset pickups, eight deliberately offset held placements and four centered controls per phase. Experiment 3 had 117 held-out decisions and zero measured starts outside the nominal 5 mm tolerance. This batch tests that missing condition at e4 and f4. [Experiment 3 results](../../runs/manipulation/offline-real-correction-act-r1/REPORT.md)
+Collect 24 whole training trials, then 24 whole trials in a separately registered session. Each session has eight deliberately offset pickups, eight deliberately offset held placements and four centered controls per phase. Experiment 3 had 117 held-out decisions and zero measured starts outside the nominal 5 mm tolerance. This batch tests that missing condition at e4 and f4. The operator’s Experiment 3 report is `runs/manipulation/offline-real-correction-act-r1/REPORT.md`.
 
 | Per piece and phase, in each session | Trials |
 |---|---:|

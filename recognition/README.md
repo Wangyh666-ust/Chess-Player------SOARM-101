@@ -2,7 +2,7 @@
 
 This source snapshot pairs the fixed C2 camera with the wrist-mounted C1 camera. The Ubuntu service uses ArUco localization and YOLOv8m to assign pieces to squares. It combines per-square class scores with quality-weighted C2:C1 weights of 7:3 and a confidence exception for strong C1 evidence. The Windows preview provides Chinese and English controls. **Recognize board** combines five two-second windows and marks unresolved squares with `?` for operator review.
 
-The Ubuntu service and Windows preview operate independently of the arm controller. The recognition code expects a compatible detector checkpoint, camera calibration, and local reference frames. This directory contains source, example configuration and the project's marker calibration. Each installation supplies its own checkpoint and camera images. [Deployed seed-0 weights, training lineage and offline check](MODEL.md)
+The Ubuntu service and Windows preview operate independently of the arm controller. The recognition code expects a compatible detector checkpoint, camera calibration, and local reference frames. This directory contains source, example configuration and the project's marker calibration. For the project detector, request the deployed seed-0 package from the maintainer. Supply the reference images and configuration for your camera setup. [Deployed seed-0 weights, training lineage and offline check](MODEL.md)
 
 ## Synthetic training images
 

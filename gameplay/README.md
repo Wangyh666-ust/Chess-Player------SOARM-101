@@ -33,7 +33,7 @@ The test feeds two camera states and square labels through the production vote c
 
 First follow the [calibration and passive read procedure](../robot_calibration/README.md#passive-check-and-what-to-save) and the [serial handoff](../robot_calibration/CODEX_ARM_HANDOFF.md). The launch below assumes the original bench configuration. The game CLI passes `SESSION` and `BENCH` from `manipulation/controller/pick_and_place.py`. Another rig must supply its own reviewed session and device mapping before using the game.
 
-Both replay and execution read the session's hardware record, profile and limits. Registered planning also needs the board/base fit, fixed-tip fit, contact geometry and collision assets used by the planner. Execution adds the follower's calibration and recovery settings, the matching knight pickup and placement ACT weights and release head, and the separate local camera and simulation environments. Obtain those installation-specific inputs from the operator. Additional supervised per-piece ACT modes use the selected checkpoints in `controller/piece_act.py`. Example JSON with null values is a worksheet.
+Both replay and execution read the session's hardware record, profile and limits. Registered planning also needs the board/base fit, fixed-tip fit, contact geometry and collision assets used by the planner. The operator supplies the follower's calibration and recovery settings and the local camera and simulation environments. Obtain the trained policies and release head from the [ACT release and offline check](../manipulation/README.md#obtain-and-check-the-policies-offline). The [piece-by-piece guide](../manipulation/README.md#what-act-controls) explains which supervised policies can authorize a jaw action. Example JSON with null values is a worksheet.
 
 Install `robot_calibration/requirements-hardware.txt` and `robot_calibration/requirements-controller.txt` in the dedicated Python 3.12 hardware environment. The ACT path also imports PyTorch, NumPy and OpenCV there. The collision planner defaults to `.venv-control/bin/python` and includes the hardware environment's Python 3.12 site-packages in its import path. Use compatible interpreters and extension modules for that pairing. `CHESS_SIM_PYTHON` and `CALIBRATION_PYTHON_LIB` select those paths for a different installation. [Controller setup](../robot_calibration/VISUAL_CONTROLLER.md) · [Simulation setup](../simulation/README.md)
 
@@ -100,7 +100,7 @@ flowchart TD
     Session --> Phases["supervised_transfer.run · observation, eight transfer phases, return to observation"]
     Phases <-->|"Current encoders, collision-checked routes"| Planner["supervised_transfer_plan · motion planner"]
     Phases <-->|"Knight pickup and release decisions"| ACT["e4_act · pickup and placement policies"]
-    Phases <-->|"Other five pieces"| Profiles["Supervised round-trip pickup and placement profiles"]
+    Phases <-->|"Other five pieces"| Profiles["Measured profiles · optional supervised jaw ACT and per-piece release checks"]
     Phases <-->|"Checked motor taps and feedback"| Arm["JogController + LeRobotArm"]
     Phases -->|"Hold at the observation pose for the next turn"| Game
 ```
