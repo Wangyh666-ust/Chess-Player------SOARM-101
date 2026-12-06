@@ -143,7 +143,7 @@
   ],
   "assets": {
     "board": {
-      "file": "assets/chess/board/model.blend",
+      "file": "assets/chess/render_board/model.blend",
       "scene": "Board \u2022 photo reference",
       "object": "Board controls"
     },

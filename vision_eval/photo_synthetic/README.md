@@ -36,9 +36,10 @@ these paths are ignored by Git. Before running, you need:
   `.local-blender/venv/`.
 - Blender and an executable `.local-blender/start-blender.sh` launcher.
 - Stockfish at the `engine_path` in `configs/setups.json`.
-- The approved files under `assets/chess/{board,pawn,knight,bishop,rook,queen,king}/`,
-  especially each `model.blend` and `dimensions.json`. Obtain any missing assets
-  from the project owner; do not regenerate the manually sculpted knight.
+- The tracked render assets under `assets/chess/{render_board,pawn,knight,bishop,rook,queen,king}/`,
+  including each `model.blend` and `dimensions.json`. Use the supplied sculpted knight.
+  The generator uses the [reference render board](../../assets/chess/render_board/README.md).
+  Manipulation uses its own [measured board](../../assets/chess/board/README.md).
 
 Follow [Local runtime installation](#local-runtime-installation) if this environment
 is missing. Blender runs in the background; neither an open Blender window nor
@@ -369,7 +370,7 @@ Both views and all variants of an arrangement must remain in the same split;
 held-out images will be needed to measure the benefit of synthetic augmentation.
 ## Models and dimensions
 
-Editable assets remain in `assets/chess/{board,pawn,knight,bishop,rook,queen,king}/`.
+Editable assets remain in `assets/chess/{render_board,pawn,knight,bishop,rook,queen,king}/`.
 Each has `model.blend`, `dimensions.json`, `create.py`, `README.md`, `preview.png`
 and `validation.json`. The renderer loads the evaluated saved geometry.
 **Do not rerun the knight's `create.py`: it would replace the approved manual sculpt.**
@@ -629,12 +630,10 @@ The camera-fitting utility has been removed. Existing camera poses and piece
 placements remain saved in the configs. Camera randomization uses those reference
 locations as starting points without fitting new photos. The environment runner only
 creates comparison images and checks their alignment; it does not render or refit.
-The stored Camera 2 comparison was based on an annotated group16 image that was
-already absent from `references/` when this reorganization began. The active
-lighting config therefore renders preset comparisons only; its saved historical
-photo comparison is retained. An optional `reference_comparison` can be added
-again when its source photo is available. Group16 influenced appearance tuning
-and is not an untouched recognition test. The environment pilot retains its
+The Camera 2 fit used the [annotated group 16 crop](../../docs/assets/real-vision-20261023/group16-after.jpg)
+from the October report. Its repository-root path is recorded in the scene and fit metadata.
+The lighting pilot renders preset comparisons by default. Group 16 was used for appearance
+tuning, so use independent positions for recognition evaluation. The environment pilot retains its
 earlier photo appearance; the lighting pilot has the later Camera 2 finishes
 and colour response. Both use the same approved asset geometry.
 

@@ -1,0 +1,35 @@
+{
+  "piece": "queen",
+  "source": "runs/robot-calibration/manual-piece-round-trips-1795689132735695362/reviewed-round-trips.json",
+  "fk_measurements": "runs/manipulation/full-transfer-six-pieces-r1/archive-evidence.json",
+  "trials": [
+    7,
+    8
+  ],
+  "pickup": {
+    "height_correction_mm": 1.5,
+    "fixed_tip_height_mm": 14.166,
+    "planned_fixed_tip_height_mm": 20.0,
+    "gripper_local_offset_mm": [-4.0, 1.0],
+    "opening_window_ticks": [
+      2183,
+      2197
+    ],
+    "closing_goal_ticks": 2119,
+    "loaded_window_ticks": [2127, 2128],
+    "loaded_encoder_ticks": 2127,
+    "pitch_deg": 82.482,
+    "wrist_roll_ticks_by_source": {
+      "e4": 2026,
+      "f4": 2026
+    }
+  },
+  "place": {
+    "pre_open_fixed_tip_height_mm": 14.129,
+    "preserve_pickup_to_release_height_delta": true,
+    "opening_window_ticks": [
+      2183,
+      2192
+    ]
+  }
+}

@@ -1,102 +1,104 @@
-# Folding chessboard
+# Measured folding chessboard
 
-Open `model.blend`, scene **Board • photo reference**. `preview.png` is the Cycles render.
+Build `model.blend` from the measured parameters below, then open its
+**Board • photo reference** scene. Select **Board controls**
+to edit the dimensions in Custom Properties. The optional render writes `preview.png`.
+All controls are in millimetres; mesh coordinates are metres.
 
-Measured outer dimensions: **248 × 245.8 mm**. The 25.2232 mm square size,
-15 mm case thickness, 7.5 mm frame, 0.6 mm fold gap, corner rounding and lettering
-size are estimates from IMG_4449, IMG_4450 and IMG_4452. They are not measurements.
+## Dimensions and assumptions
 
-Select **Board controls > Object Properties > Custom Properties** to edit the
-dimensions live. All dimensions are in millimetres. The grid and lettering move
-with square size, while the border and shell follow the outer dimensions. Keep
-`8 * square_mm < min(width_mm, depth_mm) - 2 * frame_mm` and use a positive seam
-smaller than one square. Extreme incompatible values can cause intersections.
+Measurements supplied on 17–18 November 2026 replace the older photographic estimates:
 
-The model has two rounded case halves, a gray printed surround, 64 named squares,
-coordinates on all four edges, a three-step glossy black frame and a recessed black fold slit between ranks 4 and 5.
-Files run along +X, ranks along +Y; a1 is dark. The origin is centred at the case
-bottom. Playing surface height is `thickness_mm + 0.06` mm; the rim reaches
-`thickness_mm + rim_height_mm`. The width/depth controls refer to the outer case.
+| Parameter | Value |
+| --- | --- |
+| Outer width / depth | 248 × 248 mm |
+| Playing grid width / depth | 202 × 198 mm |
+| Nominal measured cell pitch | 25 × 24.5 mm (approximate) |
+| Body thickness to highest outer frame ledge | 15 mm |
+| Feet height | 3 mm |
+| Grid and grey surround above highest frame ledge | 1 mm |
+| Central slit, between ranks 4 and 5 | 1.5 mm |
 
-Materials are editable in the Shader Editor. Lighting reflections are rendered,
-not copied from the photographs. Ten separate ArUco stickers reproduce the
-patterns and placement in IMG_4467.JPEG. The board is modeled open; concealed hinge/latch mechanisms,
-underside cavities, wear and an opening animation are not reconstructed.
+The grid extent is authoritative for this model: cells use a uniform **25.25 ×
+24.75 mm** pitch, with the two rows beside the slit trimmed to 24 mm depth.
+The slit is provisionally included in the 198 mm grid extent. This inclusion was
+not confirmed by measurement. Approximate printed black/white widths and the
+reported 0.45 mm boundary strokes do not define a consistent alternative grid;
+they are not used to distort individual cell dimensions.
 
-`create.py` generates the scene and validates the square colors, count,
-outer case dimensions and live width control. It also works in a fresh Blender:
+The origin is centred on the table, Z=0. The 15 mm body plus 3 mm feet puts
+the highest outer black frame ledge at **Z=18 mm**. The grid, grey coordinate
+surround and thin black outline form the raised playing area at **Z=19 mm**.
+`thickness_mm` controls the body up to the outer frame; `grid_height_above_border_mm`
+controls the rise of the entire playing area. Ink and marker stickers have tiny
+surface offsets to avoid flickering, without changing the piece placement height.
+
+The frame remains 7.5 mm wide with three outward-rising ledges spanning 0.9 mm.
+Those widths/profile, rounded corners, foot footprint (12 mm) and positions are
+estimates. The four feet have the measured 3 mm height. Keep grid plus outline
+inside the frame, and keep slit width smaller than the cell depth.
+
+## Editing and regeneration
+
+`dimensions.json` stores rebuild parameters. Editing Blender Custom Properties
+changes the current model live; update JSON too if the edit must survive rebuilding.
+The grid, labels and markers have separate X/Y drivers. Files run +X, ranks +Y;
+a1 is black. Pieces and geometry elsewhere are not scaled by this update.
+
+Run from the project root with Blender 4.5 on your PATH:
 
 ```bash
-./.local-blender/start-blender.sh --background --python assets/chess/board/create.py
+blender --background --factory-startup --python-exit-code 1 --python assets/chess/board/create.py
 ```
 
-Regeneration saves to `model.blend`; save manual edits under another filename
-first. Render Image (F12) regenerates the preview. Use the Board controls parent
-to move the whole asset; studio objects are separate.
+Rebuilding replaces `model.blend`. Save manual edits elsewhere first. The script
+checks evaluated outer/grid dimensions, 64 squares, slit width, foot contact,
+the 1 mm height difference, coordinate labels, markers and a live width change.
+It writes `validation.json`, packs the script/parameters/README, and saves with
+compression. Append `-- --render-preview` to refresh `preview.png`.
 
-## Standard folder layout
+## Materials and markers
 
-- `model.blend`: editable Blender asset. Save manual model changes here.
-- `create.py`: rebuilds the asset from the parameters; overwrites model.blend.
-- `dimensions.json`: initial dimension/profile parameters in millimetres. Changes require regeneration.
-- `preview.png`: rendered preview; use F12 in Blender and save the render here to refresh it.
-- `validation.json`: geometry/dimension check results, not a measure of photographic accuracy.
-- `README.md`: asset-specific instructions.
+White squares, grey surround, glossy black frame and recessed black slit retain
+separate editable materials. Dataset `surface_finishes` can override them.
 
-Preserve manual edits before running create.py. JSON parameters and Blender Custom Properties
-are separate: changing one does not automatically rewrite the other.
+Ten vector ArUco stickers remain in a separate **ArUco markers** collection.
+Use **Board controls → aruco_enabled** to toggle their viewport/render visibility.
 
-## Marker layer
+Each marker's four **black-boundary** corners now reproduce the ruler measurements
+recorded on 17 November 2026, with reported precision ±0.5 mm. `corners_mm` in the
+`aruco` JSON section uses verified canonical decoded TL/TR/BR/BL order, not corners
+sorted by their position on the board. This preserves the actual marker orientation.
+The coordinates are in mm from the a1 grid corner, +X towards h1 and +Y towards a8.
 
-Select **Board controls → Object Properties → Custom Properties → aruco_enabled**
-to show/hide all markers in both viewport and renders. The **ArUco markers**
-collection also groups the ten separate objects for individual editing.
+The canonical DICT_4X4_50 pattern is mapped onto each measured quadrilateral using
+a projective transform. Slightly uneven side lengths and placement are retained;
+markers are not forced to be centred, square or aligned to a cell. Pattern rows
+are saved in JSON, so Blender needs no OpenCV or image textures to regenerate them.
+The builder validates the generated ink vertices against all 40 measured corners.
 
-Markers: h1=4, d1=5, a2=6, h3=3, f3=11, f5=9, c6=8, h7=2, e8=1, a8=0.
-The patterns match DICT_4X4_50. Sizes, border width, offsets and angles are estimates
-from the photograph; the marker IDs and orientations were detected with OpenCV.
-The clean paper/ink geometry does not reproduce tape, wear or photographed glare.
+Paper margins (1.1 mm) and the 0.025 mm surface lift remain estimates; the measured
+coordinates describe the black boundary, not paper/tape edges. The source hash and
+measurement provenance are retained in `dimensions.json`. The source was copied
+from the `robot-calibration` checkout's `configs/board_target.json`; this model does
+not require that checkout at render time. Future source measurements must be copied
+into `corners_mm` and the asset regenerated. Changing grid size moves the a1 origin
+but does not rescale the physical marker measurements.
 
-Edit the `aruco` section of `dimensions.json` before regeneration: `enabled` sets
-initial visibility, `white_border_mm` sets paper margin, and each marker has
-`square`, `black_size_mm`, `offset_mm` and `rotation_degrees`. `pattern_rows` stores
-the complete 6×6 pattern including black border (1=black); changing an ID alone
-does not regenerate its pattern. Markers follow live square-size/thickness changes.
-No external texture files or OpenCV installation are needed to render them.
+## Where this model is used
 
-Dataset configs accept `"aruco_enabled": false` to omit stickers. `true` includes
-stickers that are enabled in the saved board asset; it does not override hidden
-objects or collections. Save Blender edits before generating a dataset.
-
-## Revised frame and coordinate print
-
-The gray coordinate surround has its own material, separate from the white squares.
-The black frame has three ledges: inner shelf flush with the grid, middle shelf
-halfway up, outer lip `rim_height_mm` above the grid. `frame_mm` controls the full
-width (each ledge occupies one third). `slit_depth_mm` controls the recessed black
-floor below the fold opening. The structural halves still have a real gap.
-These profile dimensions are estimates from the board photographs, not measurements.
-
-`label_size_mm` controls font size; `label_stroke_mm` adds a small stroke expansion.
-The packed Liberation Sans font approximates the printed lettering. From the white
-player's end, left numbers and bottom letters are upright; right numbers and top
-letters are rotated 180 degrees. Materials remain editable in the Shader Editor.
-The frame is glossier than the laminate. Dataset `surface_finishes.frame` can adjust
-it independently; the general `surface_finishes.board` override now excludes the
-frame, printed ink and slit interior so their distinct finishes survive import.
-
-The frame is now 7.5 mm wide. `grid_outline_mm` controls the thin black outline
-outside the 8×8 grid (0.35 mm initial estimate). White squares use a brighter,
-slightly warm material distinct from the gray coordinate surround. The environment
-presets were updated so their color overrides retain this contrast.
-
-The grey surround's nominal surface area has been increased by 25%, from
-10,220.71 to 12,775.89 mm². This means the planar band inside the black frame
-and outside the grid outline, before lettering and the narrow fold slit.
-The outer board and 7.5 mm black frame stay fixed. `square_mm` is now
-25.223229104719604 instead of 26, giving a 201.7858 mm square grid. The pieces
-are not resized; their size relative to a square increases by about 3.08%.
-Lettering and marker centres follow the grid drivers; marker paper sizes remain
-unchanged. Edit **Board controls → square_mm** to tune the surround further:
-smaller squares give a wider grey band. Update `dimensions.json` too if the
-same change should survive regeneration with `create.py`.
+- `vision_eval/photo_synthetic/configs/scene.json` selects this file, scene and
+  **Board controls** object for dataset generation.
+- `render_dataset.py` bakes its evaluated geometry/materials. Shared
+  `board_geometry.py` keeps piece positions, randomization bounds, camera framing
+  and lighting QA aligned with the rectangular grid and playing height.
+- Environment and lighting pilots load the same source asset when rerun.
+- Existing rendered datasets and saved pilot `.blend` scenes are snapshots and
+  do not update themselves.
+- The frozen PyBullet runtime and real-camera calibration use their own geometry
+  or measurement JSON; changing this Blender file does not change them.
+- In the manipulation checkout, `manipulation/board_model.py` exports this asset
+  into a new, pinned simulation query. Its adapter uses the mesh for collision
+  and display, the rectangular grid/slit dimensions for square targets, and
+  evaluated square tops for playing height. See `manipulation/README.md` for
+  commands. Older queries remain unchanged.

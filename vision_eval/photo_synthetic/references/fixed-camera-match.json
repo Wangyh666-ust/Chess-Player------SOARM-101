@@ -1,5 +1,5 @@
 {
-  "source_image": "references/codex_branch/heldout_diagnostics/group16-after.jpg",
+  "source_image": "docs/assets/real-vision-20261023/group16-after.jpg",
   "camera": {
     "resolution": [
       559,
@@ -86,7 +86,7 @@
         418.08277074623624
       ]
     ],
-    "reference_image": "codex_branch/heldout_diagnostics/group16-after.jpg"
+    "reference_image": "docs/assets/real-vision-20261023/group16-after.jpg"
   },
   "visible_piece_bases": [
     [

@@ -1,0 +1,10 @@
+{
+  "clearance_margin_m": 0.005,
+  "retreat_offsets_m": [0.006, 0.008],
+  "opening_increments_rad": [0.15, 0.25],
+  "contact_entry_max_m": 0.01,
+  "joint_sample_deg": 0.25,
+  "minimum_hover_m": 0.03,
+  "withdrawal_rise_m": 0.006,
+  "scope": "Simulation development only. Five millimetres is a provisional margin, not a calibrated real-scene bound. Openings use model radians; tape and real jaw geometry are unvalidated."
+}

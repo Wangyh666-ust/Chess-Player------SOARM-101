@@ -1,0 +1,6 @@
+# Optional: install after simulation/requirements.txt and requirements-training.txt.
+# Keep the simulator's NumPy ABI; pandas 3 would upgrade NumPy unnecessarily.
+numpy==1.26.4
+pandas==2.2.3
+gymnasium==1.2.2
+stable-baselines3==2.7.1

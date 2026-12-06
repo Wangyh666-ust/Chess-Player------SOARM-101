@@ -7,6 +7,8 @@ validation are built in that order. Saving overwrites model.blend.
 
 import bpy
 import math
+import sys
+import numpy as np
 import json
 from pathlib import Path
 from mathutils import Vector
@@ -14,6 +16,7 @@ from mathutils import Vector
 # Keep asset inputs and outputs beside this script.
 OUT = Path(__file__).resolve().parent
 OUT.mkdir(parents=True, exist_ok=True)
+bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.data.scenes.new("Board • photo reference")
 bpy.context.window.scene = scene
 scene.unit_settings.system = "METRIC"
@@ -23,25 +26,26 @@ scene.collection.objects.link(root)
 root.empty_display_size = 0.03
 PARAMS = json.loads((OUT / "dimensions.json").read_text())
 for k, v in PARAMS.items():
-    if k == "aruco":
+    if type(v) not in (int, float):
         continue
-    root[k] = v
+    root[k] = float(v)
     root.id_properties_ui(k).update(
         min=0.01,
         max=1000,
-        description="Millimetres. Only outer width and depth are measured.",
+        description="Millimetres; see dimensions.json for measured values and modeling assumptions.",
     )
-root["notes"] = (
-    "Only 248 x 245.8 mm is measured. Square size, frame, thickness and seam are photo estimates."
-)
-root["orientation"] = (
-    "Files a-h along +X; ranks 1-8 along +Y; a1 dark. Playing surface Z = thickness_mm + 0.06 mm."
-)
+root["notes"] = PARAMS["measurement_note"]
+root["orientation"] = "Files +X, ranks +Y, a1 dark. Table Z=0; grid top = feet_height_mm + thickness_mm."
 names = {
     "W": "width_mm",
     "D": "depth_mm",
     "T": "thickness_mm",
-    "S": "square_mm",
+    "X": "grid_width_mm",
+    "Y": "grid_depth_mm",
+    "H": "grid_height_above_border_mm",
+    "E": "feet_height_mm",
+    "A": "foot_width_mm",
+    "I": "foot_inset_mm",
     "F": "frame_mm",
     "G": "seam_mm",
     "R": "rim_height_mm",
@@ -143,19 +147,19 @@ def rounded_box(name, dims, loc, mat, radius):
 for sign in [-1, 1]:
     rounded_box(
         "Case half " + str(sign),
-        ["W", "(D-G)/2", "T"],
-        ["0", f"{sign}*(D+G)/4", "T/2"],
+        ["W", "(D-G)/2", "T-R"],
+        ["0", f"{sign}*(D+G)/4", "E+(T-R)/2"],
         frame,
         "C",
     )
     # Printed laminate: flat coplanar surfaces, no artificial bevels around squares.
     box(
         "Laminate half " + str(sign),
-        ["W-2*F", "(D-2*F-G)/2", ".3"],
-        ["0", f"{sign}*(D-2*F+G)/4", "T-.11"],
+        ["W-2*F", "(D-2*F-G)/2", "H+R-.02"],
+        ["0", f"{sign}*(D-2*F+G)/4", "E+T-R+(H+R-.02)/2"],
         surround,
     )
-    # Three ledges rise outwards: the inner shelf is level with the grid.
+    # Three ledges rise outward; the highest is H below the playing grid.
     # Front/back bars span the width; side bars meet them without overlapping.
     # Each outer tier occupies one third of the total frame width.
     for tier in range(3):
@@ -165,7 +169,7 @@ for sign in [-1, 1]:
         rounded_box(
             f"Frame step {tier} end {sign}",
             [f"W-2*({inset})", width, height],
-            ["0", f"{sign}*(D/2-({inset})-F/6)", f"T+({height})/2"],
+            ["0", f"{sign}*(D/2-({inset})-F/6)", f"E+T-R-.06+({height})/2"],
             edge, ".06",
         )
         for side in [-1, 1]:
@@ -174,27 +178,39 @@ for sign in [-1, 1]:
                 f"Frame step {tier} side {side} half {sign}",
                 [width, length, height],
                 [f"{side}*(W/2-({inset})-F/6)",
-                 f"{sign}*(G/2+({length})/2)", f"T+({height})/2"],
+                 f"{sign}*(G/2+({length})/2)", f"E+T-R-.06+({height})/2"],
                 edge, ".06",
             )
 # A recessed black floor keeps the fold slit dark instead of exposing the table.
 box("Fold slit interior", ["W-.4", "G+.1", ".2"],
-    ["0", "0", "T+.06-Q-.1"], slit)
+    ["0", "0", "E+T+H-Q-.1"], slit)
+# Raised playing laminate and four feet; footprint/placement remain estimates.
+for sign in [-1, 1]:
+    # Grey printed surround meets the cells at the same height without
+    # overlapping their top faces (avoids coplanar flicker in renders).
+    box("Grey surround end", ["W-2*F", "(D-2*F-Y)/2", ".02"],
+        ["0", f"{sign}*(D-2*F+Y)/4", "E+T+H-.01"], surround)
+    for side in [-1, 1]:
+        box("Grey surround side", ["(W-2*F-X)/2", "(Y-G)/2", ".02"],
+            [f"{side}*(W-2*F+X)/4", f"{sign}*(Y+G)/4", "E+T+H-.01"], surround)
+    for side in [-1, 1]:
+        rounded_box("Support foot", ["A", "A", "E"],
+                    [f"{side}*(W/2-I)", f"{sign}*(D/2-I)", "E/2"], slit, ".5")
 squares = []
 for rank in range(8):
     for file in range(8):
-        y = f"({rank}-3.5)*S"
-        sy = "S"
+        y = f"({rank}-3.5)*Y/8"
+        sy = "Y/8"
         if rank == 3:
             y += "-G/4"
-            sy = "S-G/2"
+            sy = "Y/8-G/2"
         if rank == 4:
             y += "+G/4"
-            sy = "S-G/2"
+            sy = "Y/8-G/2"
         sq = box(
             chr(97 + file) + str(rank + 1),
-            ["S", sy, ".02"],
-            [f"({file}-3.5)*S", y, "T+.05"],
+            ["X/8", sy, ".02"],
+            [f"({file}-3.5)*X/8", y, "E+T+H-.01"],
             white if (rank + file) % 2 else black,
         )
         sq["square"] = chr(97 + file) + str(rank + 1)
@@ -203,14 +219,14 @@ for rank in range(8):
 for sign in [-1, 1]:
     box(
         "Grid outline",
-        ["8*S+2*O", "O", ".022"],
-        ["0", f"{sign}*(4*S+O/2)", "T+.051"],
+        ["X+2*O", "O", ".022"],
+        ["0", f"{sign}*(Y/2+O/2)", "E+T+H-.009"],
         ink,
     )
     box(
         "Grid outline",
-        ["O", "8*S", ".022"],
-        [f"{sign}*(4*S+O/2)", "0", "T+.051"],
+        ["O", "Y", ".022"],
+        [f"{sign}*(X/2+O/2)", "0", "E+T+H-.009"],
         ink,
     )
 
@@ -240,17 +256,16 @@ def label(text, x, y, angle):
     drive(c, "size", None, "L")
     drive(obj, "location", 0, x)
     drive(obj, "location", 1, y)
-    drive(obj, "location", 2, "T+.075")
+    drive(obj, "location", 2, "E+T+H+.015")
     obj.rotation_euler.z = angle
     c.materials.append(ink)
 
 
 for i in range(8):
-    pos = f"({i}-3.5)*S"
-    label(chr(97 + i), pos, "-(4*S+D/2-F)/2", 0)
-    label(chr(97 + i), pos, "(4*S+D/2-F)/2", math.pi)
-    label(str(i + 1), "-(4*S+W/2-F)/2", pos, 0)
-    label(str(i + 1), "(4*S+W/2-F)/2", pos, math.pi)
+    label(chr(97 + i), f"({i}-3.5)*X/8", "-(Y/2+D/2-F)/2", 0)
+    label(chr(97 + i), f"({i}-3.5)*X/8", "(Y/2+D/2-F)/2", math.pi)
+    label(str(i + 1), "-(X/2+W/2-F)/2", f"({i}-3.5)*Y/8", 0)
+    label(str(i + 1), "(X/2+W/2-F)/2", f"({i}-3.5)*Y/8", math.pi)
 def add_aruco_markers(scene, root, settings):
     """Add independently hideable, vector-sharp marker stickers above the board.
 
@@ -282,6 +297,7 @@ def add_aruco_markers(scene, root, settings):
 
     def control(obj, path, index, property_name, expression):
         curve = obj.driver_add(path) if index is None else obj.driver_add(path, index)
+        curve.driver.type = 'SCRIPTED'
         variable = curve.driver.variables.new()
         variable.name = 'value'
         variable.type = 'SINGLE_PROP'
@@ -294,28 +310,43 @@ def add_aruco_markers(scene, root, settings):
         assert len(rows) == 6 and all(
             len(row) == 6 and set(row) <= {'0', '1'} for row in rows
         )
-        black_size = marker['black_size_mm'] / 1000
-        half_paper = black_size / 2 + settings['white_border_mm'] / 1000
-        vertices = [
-            (-half_paper, -half_paper, 0), (half_paper, -half_paper, 0),
-            (half_paper, half_paper, 0), (-half_paper, half_paper, 0),
-        ]
+        # Map the canonical marker square onto the measured black quadrilateral.
+        # UV runs right/down in the decoded marker; world X/Y follows the board.
+        corners = np.asarray(marker['corners_mm'], dtype=float)
+        assert marker['corner_order_verified'] and corners.shape == (4, 3)
+        assert np.all(np.isfinite(corners)) and np.all(corners[:, 2] == 0)
+        uv_corners = [(0, 0), (1, 0), (1, 1), (0, 1)]
+        equations, values = [], []
+        for (u, v), (x, y, _) in zip(uv_corners, corners):
+            equations.extend([[u, v, 1, 0, 0, 0, -u*x, -v*x],
+                              [0, 0, 0, u, v, 1, -u*y, -v*y]])
+            values.extend([x, y])
+        homography = np.append(np.linalg.solve(equations, values), 1).reshape(3, 3)
+
+        def mapped(u, v, z=0):
+            point = homography @ [u, v, 1]
+            assert abs(point[2]) > 1e-9
+            return (point[0]/point[2]/1000, point[1]/point[2]/1000, z)
+
+        assert np.allclose(np.array([mapped(*uv) for uv in uv_corners])*1000,
+                           corners, atol=1e-8)
+        # Only the black boundary was measured. Extrapolate an approximate paper
+        # margin; never square, centre or rotate the measured black boundary.
+        side = np.mean(np.linalg.norm(np.roll(corners[:, :2], -1, axis=0)-corners[:, :2], axis=1))
+        margin = settings['white_border_mm'] / side
+        vertices = [mapped(-margin, -margin), mapped(-margin, 1+margin),
+                    mapped(1+margin, 1+margin), mapped(1+margin, -margin)]
         faces = [(0, 1, 2, 3)]
-        cell_size = black_size / 6
         for row, bits in enumerate(rows):
             for column, bit in enumerate(bits):
                 if bit == '0':
                     continue
-                x = -black_size / 2 + column * cell_size
-                y = black_size / 2 - (row + 1) * cell_size
+                u, v = column/6, row/6
                 first = len(vertices)
-                # One micron separates ink from paper to avoid depth fighting.
-                vertices.extend([
-                    (x, y, 0.000001), (x + cell_size, y, 0.000001),
-                    (x + cell_size, y + cell_size, 0.000001),
-                    (x, y + cell_size, 0.000001),
-                ])
-                faces.append(tuple(range(first, first + 4)))
+                # One micron keeps the ink above the paper without depth fighting.
+                vertices.extend([mapped(u, v, .000001), mapped(u, v+1/6, .000001),
+                                 mapped(u+1/6, v+1/6, .000001), mapped(u+1/6, v, .000001)])
+                faces.append(tuple(range(first, first+4)))
         mesh = bpy.data.meshes.new('ArUco ' + str(marker['id']) + ' pattern')
         mesh.from_pydata(vertices, [], faces)
         mesh.update()
@@ -330,14 +361,14 @@ def add_aruco_markers(scene, root, settings):
         obj['aruco_id'] = marker['id']
         obj['square'] = marker['square']
         obj['dictionary'] = settings['dictionary']
-        file = ord(marker['square'][0]) - ord('a')
-        rank = int(marker['square'][1]) - 1
-        dx, dy = marker['offset_mm']
-        control(obj, 'location', 0, 'square_mm', f'(({file}-3.5)*value+{dx})/1000')
-        control(obj, 'location', 1, 'square_mm', f'(({rank}-3.5)*value+{dy})/1000')
-        offset = 0.06 + settings['surface_offset_mm']
-        control(obj, 'location', 2, 'thickness_mm', f'(value+{offset})/1000')
-        obj.rotation_euler.z = math.radians(marker['rotation_degrees'])
+        obj['measured_corners_mm'] = corners.reshape(-1).tolist()
+        obj['measurement_precision_mm'] = marker['measurement_precision_mm']
+        # Measurements start at a1; the asset origin is the board centre. Keep
+        # physical measured distances fixed when changing the grid controls.
+        drive(obj, 'location', 0, '-X/2')
+        drive(obj, 'location', 1, '-Y/2')
+        offset = settings['surface_offset_mm']
+        drive(obj, 'location', 2, f'E+T+H+{offset}')
         control(obj, 'hide_render', None, 'aruco_enabled', 'not value')
         control(obj, 'hide_viewport', None, 'aruco_enabled', 'not value')
     return collection
@@ -403,10 +434,10 @@ scene.render.filepath = str(OUT / "preview.png")
 bpy.context.view_layer.update()
 assert len(squares) == 64
 assert squares[0].data.materials[0] == black and squares[7].data.materials[0] == white
-assert (
-    root["square_mm"] * 8
-    < min(root["width_mm"], root["depth_mm"]) - 2 * root["frame_mm"]
-)
+assert root["grid_width_mm"] + 2*root["grid_outline_mm"] < root["width_mm"] - 2*root["frame_mm"]
+assert root["grid_depth_mm"] + 2*root["grid_outline_mm"] < root["depth_mm"] - 2*root["frame_mm"]
+assert 0 < root["seam_mm"] < root["grid_depth_mm"]/8
+assert root["thickness_mm"] > root["grid_height_above_border_mm"] + root["rim_height_mm"]
 
 
 # Check evaluated outer dimensions across the two shells.
@@ -425,7 +456,7 @@ assert all(
     abs(a - b) < 1e-6
     for a, b in zip(
         case_bounds(),
-        tuple(PARAMS[k] / 1000 for k in ["width_mm", "depth_mm", "thickness_mm"]),
+        (PARAMS["width_mm"]/1000, PARAMS["depth_mm"]/1000, (PARAMS["thickness_mm"]-PARAMS["rim_height_mm"])/1000),
     )
 ), case_bounds()
 root["width_mm"] = PARAMS["width_mm"] + 2
@@ -455,6 +486,30 @@ for obj in coordinates:
         assert abs(obj.rotation_euler.z - expected) < 1e-5
 markers = [o for o in scene.objects if o.get("aruco_marker")]
 assert len(markers) == len(PARAMS.get("aruco", {}).get("markers", []))
+# Check actual evaluated top planes and foot contact, not only input parameters.
+def bounds(objects):
+    deps = bpy.context.evaluated_depsgraph_get()
+    points = []
+    for obj in objects:
+        evaluated = obj.evaluated_get(deps)
+        points.extend(evaluated.matrix_world @ Vector(v) for v in evaluated.bound_box)
+    return ([min(v[i] for v in points)*1000 for i in range(3)],
+            [max(v[i] for v in points)*1000 for i in range(3)])
+
+grid_min, grid_max = bounds(squares)
+assert abs(grid_max[0]-grid_min[0]-PARAMS["grid_width_mm"]) < .001
+assert abs(grid_max[1]-grid_min[1]-PARAMS["grid_depth_mm"]) < .001
+for prefix in ("Frame step 2",):
+    _, border_max = bounds([o for o in scene.objects if o.name.startswith(prefix)])
+    assert abs(grid_max[2]-border_max[2]-PARAMS["grid_height_above_border_mm"]) < .001
+_, surround_max = bounds([o for o in scene.objects if o.name.startswith("Grey surround")])
+assert abs(grid_max[2]-surround_max[2]) < .001
+assert abs(grid_max[2]-(PARAMS["feet_height_mm"]+PARAMS["thickness_mm"]+PARAMS["grid_height_above_border_mm"])) < .001
+feet_min, feet_max = bounds([o for o in scene.objects if o.name.startswith("Support foot")])
+assert abs(feet_min[2]) < .001 and abs(feet_max[2]-PARAMS["feet_height_mm"]) < .001
+_, lower = bounds([o for o in squares if o.name.endswith("4")])
+upper, _ = bounds([o for o in squares if o.name.endswith("5")])
+assert abs(upper[1]-lower[1]-PARAMS["seam_mm"]) < .001
 # Save the editable asset after geometry and driver checks have passed.
 # Embed the rebuild inputs alongside the editable geometry.
 for filename in ["create.py", "dimensions.json", "README.md"]:
@@ -462,25 +517,58 @@ for filename in ["create.py", "dimensions.json", "README.md"]:
     block.clear()
     block.write((OUT / filename).read_text())
 bpy.context.preferences.filepaths.save_version = 0
-bpy.ops.wm.save_as_mainfile(filepath=str(OUT / "model.blend"))
+bpy.ops.wm.save_as_mainfile(filepath=str(OUT / "model.blend"), compress=True)
 report = {
     "outer_case_mm": [round(x * 1000, 3) for x in case_bounds()],
     "square_count": len(squares),
-    "square_mm": root["square_mm"],
-    "grid_width_mm": 8 * root["square_mm"],
-    # Planar grey band before subtracting lettering and the narrow folding slit.
-    "grey_surround_area_mm2": (
-        (root["width_mm"] - 2 * root["frame_mm"])
-        * (root["depth_mm"] - 2 * root["frame_mm"])
-        - (8 * root["square_mm"] + 2 * root["grid_outline_mm"]) ** 2
-    ),
+    "cell_pitch_xy_mm": [root["grid_width_mm"]/8, root["grid_depth_mm"]/8],
+    "grid_dimensions_mm": [root["grid_width_mm"], root["grid_depth_mm"]],
+    "feet_height_mm": root["feet_height_mm"],
+    "grid_height_above_border_mm": root["grid_height_above_border_mm"],
+    "playing_surface_height_mm": grid_max[2],
+    "border_top_height_mm": border_max[2],
+    "surround_height_mm": surround_max[2],
+    "measurement_note": PARAMS["measurement_note"],
     "frame_steps": 3,
     "frame_width_mm": root["frame_mm"],
-    "rim_above_grid_mm": root["rim_height_mm"],
+    "rim_above_grid_mm": -root["grid_height_above_border_mm"],
     "slit_depth_mm": root["slit_depth_mm"],
     "coordinate_count": len(coordinates),
     "aruco_count": sum(bool(o.get("aruco_marker")) for o in scene.objects),
-    "measured": ["width_mm", "depth_mm"],
+    "measured": ["width_mm", "depth_mm", "thickness_mm", "grid_width_mm", "grid_depth_mm", "feet_height_mm", "grid_height_above_border_mm", "seam_mm"],
 }
+
+
+# Reopening rebuilds dependency relations for newly created visibility drivers.
+bpy.ops.wm.open_mainfile(filepath=str(OUT / "model.blend"))
+scene = bpy.data.scenes["Board • photo reference"]
+bpy.context.window.scene = scene
+root = scene.objects["Board controls"]
+markers = [o for o in scene.objects if o.get("aruco_marker")]
+# Visibility drivers need a frame evaluation after their controls are created.
+for enabled in (False, True, PARAMS.get("aruco", {}).get("enabled", True)):
+    root["aruco_enabled"] = enabled
+    root.update_tag()
+    scene.frame_set(scene.frame_current)
+    bpy.context.view_layer.update()
+    assert all(obj.hide_render == (not enabled) for obj in markers)
+
+# Check the generated ink vertices against all 40 supplied corners in board space.
+marker_checks = []
+for obj in markers:
+    measured = np.array(obj['measured_corners_mm']).reshape(4, 3)
+    evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    ink_indices = {i for polygon in evaluated.data.polygons if polygon.material_index == 1
+                   for i in polygon.vertices}
+    ink_xy = np.array([(evaluated.matrix_world @ evaluated.data.vertices[i].co)[:2]
+                       for i in ink_indices])*1000
+    expected = measured[:, :2] - [PARAMS['grid_width_mm']/2, PARAMS['grid_depth_mm']/2]
+    error = max(np.linalg.norm(ink_xy - point, axis=1).min() for point in expected)
+    assert error < .001, (obj.name, error)
+    marker_checks.append({'id': obj['aruco_id'], 'max_corner_error_mm': float(error)})
+report["measured_marker_corners"] = marker_checks
 (OUT / "validation.json").write_text(json.dumps(report, indent=2))
 print(json.dumps(report))
+
+if "--render-preview" in sys.argv:
+    bpy.ops.render.render(write_still=True)
