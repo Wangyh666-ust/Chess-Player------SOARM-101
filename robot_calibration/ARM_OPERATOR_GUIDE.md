@@ -29,7 +29,7 @@ Desktop hardware identity is `yhwang_follower_arm`, with the replacement USB boa
 
 ```bash
 scripts/measure-chess-arm preview --plan "$REVIEWED_PLAN"
-.venv-robot-calibration/bin/python -m robot_calibration.collection.powered_placement --help
+.venv-robot-calibration/bin/python -m manipulation.controller.powered_placement --help
 ```
 
 Set `REVIEWED_PLAN` to the local plan file. Preview describes the plan
@@ -128,4 +128,4 @@ Keep the entire run directory, including failed attempts. Save the plan, scene r
 
 For a worked dual-camera example, inspect [the first g5 hold](../runs/robot-calibration/wrist-mount-validation-20261120/g5-higher-handoff-recording-01/) and its [reviewed runner](../runs/robot-calibration/wrist-mount-validation-20261120/g5-higher-handoff-01/run.py). For startup evidence, inspect [the replacement-board archive](../runs/robot-calibration/powered-placement-20261120/board-replacement-20261120-171724/), especially the verified seed run's recovery log. Run archives are local and may need to be copied separately when sharing the guide.
 
-Implementation references: [desktop launcher](../scripts/measure-chess-arm), [passive bus adapter](collection/collect_robot_calibration.py), [placement loop](collection/powered_placement.py), [register guards and startup retry rules](collection/placement_guards.py), [supervised recovery](collection/stop_recovery.py), and [installation, mock runs and collector options](TOOL_REFERENCE.md).
+Implementation references: [desktop launcher](../scripts/measure-chess-arm), [passive bus adapter](collection/collect_robot_calibration.py), [placement loop](../manipulation/controller/powered_placement.py), [register guards and startup retry rules](../manipulation/controller/placement_guards.py), [supervised recovery](collection/stop_recovery.py), and [installation, mock runs and collector options](TOOL_REFERENCE.md).

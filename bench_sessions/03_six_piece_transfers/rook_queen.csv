@@ -1,0 +1,5 @@
+order,role,piece,color,source,destination,layout,source_offset_x_mm,source_offset_y_mm,yaw_deg,neighbors
+1,reference,rook,white,f4,e4,clear,0,0,90,
+2,reference,queen,white,f4,e4,clear,0,0,90,
+3,reference,rook,white,e4,f4,clear,0,0,90,
+4,reference,queen,white,e4,f4,clear,0,0,90,

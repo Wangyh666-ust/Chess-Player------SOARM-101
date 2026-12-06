@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Keep the sweep owner in its own user-service cgroup and stop on terminal detach.
+set -euo pipefail
+cd -- "$(dirname -- "$0")/.."
+usage() {
+    echo 'Usage: rank4-hover-sweep start PLAN REVIEWED_SHA256 NEW_OUTPUT | attach | mock NEW_OUTPUT | attach-mock' >&2
+    exit 2
+}
+mode=${1:-}
+name=chess-rank4-hover
+case "$mode" in
+    mock|attach-mock) name+=-mock ;;
+    start|attach) ;;
+    *) usage ;;
+esac
+mux=(/usr/bin/tmux -f /dev/null -L "$name")
+if [[ "$mode" == attach || "$mode" == attach-mock ]]; then
+    [[ $# == 1 ]] || usage
+    exec "${mux[@]}" attach-session -t '=sweep'
+fi
+python="$PWD/.venv-robot-calibration/bin/python"
+runs="$PWD/runs/robot-calibration"
+if [[ "$mode" == mock ]]; then
+    [[ $# == 2 ]] || usage
+    output=$(realpath -m -- "$2")
+    worker=("$python" -u "$runs/rank4-terminal-loss-offline-r1/mock_worker.py" "$output")
+else
+    [[ $# == 4 ]] || usage
+    plan=$(realpath -e -- "$2")
+    [[ "$3" =~ ^[[:xdigit:]]{64}$ ]] || usage
+    output=$(realpath -m -- "$4")
+    worker=("$python" -u "$runs/rank4-hover-passive-20261201-r2/run_sweep.py"
+        --plan "$plan" --reviewed-sha256 "$3" --output "$output"
+        --session "$runs/manual-jog-20261122-093731/session-calibrated.json"
+        --port /dev/serial/by-id/usb-1a86_USB_Single_Serial_5B7B014135-if00 --robot-id yhwang_follower_arm
+        --fixed-camera /dev/v4l/by-id/usb-CN02KX4NLG0004ABK00_USB_Camera_CN02KX4NLG0004ABK00-video-index0
+        --wrist-camera /dev/v4l/by-id/usb-HD_Camera_Manufacturer_USB_2.0_Camera-video-index0)
+fi
+[[ -t 0 && -t 1 ]] || { echo 'Open this launcher in the bench terminal.' >&2; exit 2; }
+[[ ! -e "$output" && -d "$(dirname -- "$output")" ]] || { echo 'Choose a new output directory under an existing parent.' >&2; exit 2; }
+# The fixed unit name prevents two concurrent starts. A reconnect uses attach only.
+systemd-run --user --collect --quiet --unit="$name" --service-type=exec --property=ExitType=cgroup \
+    --expand-environment=no --working-directory="$PWD" --setenv="PYTHONPATH=$PWD" \
+    "${mux[@]}" start-server \; set-hook -g client-detached 'send-keys -t sweep:0.0 S' \; \
+    new-session -d -s sweep "${worker[@]}"
+for (( attempt=0; attempt<100; attempt++ )); do
+    if "${mux[@]}" has-session -t '=sweep' 2>/dev/null; then
+        exec "${mux[@]}" attach-session -t '=sweep'
+    fi
+    sleep .05
+done
+echo "No sweep terminal appeared. Inspect the $name user service before another start." >&2
+exit 1

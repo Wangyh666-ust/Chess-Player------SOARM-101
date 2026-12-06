@@ -1,0 +1,40 @@
+{
+  "piece": "pawn",
+  "source": "runs/robot-calibration/manual-piece-round-trips-1795689132735695362/reviewed-round-trips.json",
+  "fk_measurements": "runs/manipulation/full-transfer-six-pieces-r1/archive-evidence.json",
+  "trials": [
+    1,
+    2
+  ],
+  "pickup": {
+    "fixed_tip_height_mm": 9.18,
+    "opening_window_ticks": [
+      2168,
+      2197
+    ],
+    "closing_goal_ticks": 2103,
+    "loaded_window_ticks": [2113, 2115],
+    "loaded_encoder_ticks": 2113,
+    "pitch_deg": 84.856,
+    "c4_g4_bench": {
+      "fixed_tip_height_mm": 9.3,
+      "pitch_deg": 84.8,
+      "gripper_local_offset_mm": [
+        -7.5,
+        0.35
+      ],
+      "source": "runs/robot-calibration/trial1-c4-offset-7.5-GK4G5MrV"
+    },
+    "wrist_roll_ticks_by_source": {
+      "e4": 2026,
+      "f4": 2026
+    }
+  },
+  "place": {
+    "pre_open_fixed_tip_height_mm": 9.458,
+    "opening_window_ticks": [
+      2153,
+      2192
+    ]
+  }
+}

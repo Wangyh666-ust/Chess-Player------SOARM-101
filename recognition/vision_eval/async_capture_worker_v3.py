@@ -1,4 +1,5 @@
 import math
+import os
 import threading
 import time
 from collections import deque
@@ -47,13 +48,15 @@ class CameraWorker(base.CameraWorker):
         super().__init__(device, label, cv2_module)
         self._cv2_impl = cv2_module
         self._raw_lock = threading.Lock()
+        arm_fixed = os.environ.get("CHESS_ARM_FIXED_DEVICE")
+        self.arm_fixed = bool(arm_fixed and os.path.realpath(device) == os.path.realpath(arm_fixed))
+        self._native_bgr = None
         self._raw_bgr = None
         self._raw_seq = 0
         self._raw_width = 0
         self._raw_height = 0
         self._raw_captured_at = None
         self._raw_captured_mono = None
-        self._raw_error = None
 
         self._enc_lock = threading.Lock()
         self._enc_jpeg = None
@@ -116,6 +119,10 @@ class CameraWorker(base.CameraWorker):
         for t in (self._capture_thread, self._encoder_thread):
             if t is not None:
                 t.join(timeout=3.0)
+
+    def native_frame(self):
+        with self._raw_lock:
+            return self._native_bgr, self._raw_seq, self._raw_captured_mono, self._capture_error
 
     def raw_snapshot(self):
         with self._raw_lock:
@@ -268,6 +275,13 @@ class CameraWorker(base.CameraWorker):
             self._stop.set()
             self._wake.set()
             return
+        while not self._stop.is_set():
+            self._capture_connection(cv2)
+            # A re-enumerated USB camera needs a new V4L2 handle on its by-id path.
+            if self._stop.wait(0.25):
+                return
+
+    def _capture_connection(self, cv2):
         cap = None
         try:
             try:
@@ -288,8 +302,8 @@ class CameraWorker(base.CameraWorker):
             except Exception:
                 pass
             try:
-                cap.set(cv2.CAP_PROP_FRAME_WIDTH, DEFAULT_WIDTH)
-                cap.set(cv2.CAP_PROP_FRAME_HEIGHT, DEFAULT_HEIGHT)
+                cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1920 if self.arm_fixed else DEFAULT_WIDTH)
+                cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 1080 if self.arm_fixed else DEFAULT_HEIGHT)
                 cap.set(cv2.CAP_PROP_FPS, TARGET_FPS)
             except Exception:
                 pass
@@ -325,7 +339,8 @@ class CameraWorker(base.CameraWorker):
                 captured_at = time.time()
                 captured_mono = t1
                 try:
-                    bgr = frame.copy()
+                    bgr = (cv2.resize(frame, (DEFAULT_WIDTH, DEFAULT_HEIGHT), interpolation=cv2.INTER_AREA)
+                           if self.arm_fixed else frame.copy())
                 except Exception as exc:
                     self._set_capture_error("读取失败: {}".format(exc))
                     break
@@ -341,12 +356,13 @@ class CameraWorker(base.CameraWorker):
                 with self._raw_lock:
                     self._raw_seq += 1
                     seq = self._raw_seq
+                    self._native_bgr = frame if self.arm_fixed else bgr
                     self._raw_bgr = bgr
                     self._raw_width = width
                     self._raw_height = height
                     self._raw_captured_at = captured_at
                     self._raw_captured_mono = captured_mono
-                    self._raw_error = None
+                    self._capture_error = None
 
                 t2 = time.monotonic()
 
@@ -369,8 +385,6 @@ class CameraWorker(base.CameraWorker):
                     cap.release()
                 except Exception:
                     pass
-            self._stop.set()
-            self._wake.set()
 
     def _encode_run(self):
         while True:

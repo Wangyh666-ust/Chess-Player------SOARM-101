@@ -1,0 +1,466 @@
+{
+  "width_mm": 248.0,
+  "depth_mm": 248,
+  "thickness_mm": 15.0,
+  "frame_mm": 7.5,
+  "seam_mm": 1.5,
+  "rim_height_mm": 0.9,
+  "corner_radius_mm": 1.8,
+  "label_size_mm": 7.0,
+  "aruco": {
+    "enabled": true,
+    "dictionary": "DICT_4X4_50",
+    "white_border_mm": 1.1,
+    "surface_offset_mm": 0.025,
+    "source_note": "Measured black-boundary corners from robot-calibration configs/board_target.json, 2026-11-17 (estimated precision \u00b10.5 mm). Canonical decoded TL/TR/BR/BL order verified. Origin is grid a1 outer corner; X toward h1, Y toward a8. Preserve measured quadrilaterals; paper margins are estimates.",
+    "markers": [
+      {
+        "id": 0,
+        "square": "a8",
+        "corners_mm": [
+          [
+            2.5,
+            196.5,
+            0.0
+          ],
+          [
+            22.5,
+            197.0,
+            0.0
+          ],
+          [
+            22.7,
+            177.0,
+            0.0
+          ],
+          [
+            3.0,
+            176.5,
+            0.0
+          ]
+        ],
+        "corner_order_verified": true,
+        "decoder_corner_order": [
+          "TL",
+          "TR",
+          "BR",
+          "BL"
+        ],
+        "measurement_precision_mm": 0.5,
+        "measurement_source": "User ruler measurements, 2026-11-17; precision estimated \u00b10.5 mm",
+        "pattern_rows": [
+          "111111",
+          "101001",
+          "110101",
+          "111001",
+          "111011",
+          "111111"
+        ]
+      },
+      {
+        "id": 1,
+        "square": "e8",
+        "corners_mm": [
+          [
+            124.0,
+            176.2,
+            0.0
+          ],
+          [
+            104.0,
+            177.0,
+            0.0
+          ],
+          [
+            104.5,
+            197.0,
+            0.0
+          ],
+          [
+            124.5,
+            196.2,
+            0.0
+          ]
+        ],
+        "corner_order_verified": true,
+        "decoder_corner_order": [
+          "BR",
+          "BL",
+          "TL",
+          "TR"
+        ],
+        "measurement_precision_mm": 0.5,
+        "measurement_source": "User ruler measurements, 2026-11-17; precision estimated \u00b10.5 mm",
+        "pattern_rows": [
+          "111111",
+          "111111",
+          "100001",
+          "101101",
+          "101011",
+          "111111"
+        ]
+      },
+      {
+        "id": 2,
+        "square": "h7",
+        "corners_mm": [
+          [
+            198.5,
+            151.5,
+            0.0
+          ],
+          [
+            179.0,
+            153.0,
+            0.0
+          ],
+          [
+            179.5,
+            172.7,
+            0.0
+          ],
+          [
+            199.5,
+            171.5,
+            0.0
+          ]
+        ],
+        "corner_order_verified": true,
+        "decoder_corner_order": [
+          "BR",
+          "BL",
+          "TL",
+          "TR"
+        ],
+        "measurement_precision_mm": 0.5,
+        "measurement_source": "User ruler measurements, 2026-11-17; precision estimated \u00b10.5 mm",
+        "pattern_rows": [
+          "111111",
+          "111001",
+          "111001",
+          "111011",
+          "100101",
+          "111111"
+        ]
+      },
+      {
+        "id": 3,
+        "square": "h3",
+        "corners_mm": [
+          [
+            199.1,
+            70.5,
+            0.0
+          ],
+          [
+            199.5,
+            50.5,
+            0.0
+          ],
+          [
+            179.5,
+            50.1,
+            0.0
+          ],
+          [
+            179.1,
+            70.1,
+            0.0
+          ]
+        ],
+        "corner_order_verified": true,
+        "decoder_corner_order": [
+          "TR",
+          "BR",
+          "BL",
+          "TL"
+        ],
+        "measurement_precision_mm": 0.5,
+        "measurement_source": "User ruler measurements, 2026-11-17; precision estimated \u00b10.5 mm",
+        "pattern_rows": [
+          "111111",
+          "101101",
+          "101101",
+          "110111",
+          "110011",
+          "111111"
+        ]
+      },
+      {
+        "id": 4,
+        "square": "h1",
+        "corners_mm": [
+          [
+            180.0,
+            2.0,
+            0.0
+          ],
+          [
+            179.0,
+            21.5,
+            0.0
+          ],
+          [
+            198.8,
+            23.0,
+            0.0
+          ],
+          [
+            200.0,
+            3.0,
+            0.0
+          ]
+        ],
+        "corner_order_verified": true,
+        "decoder_corner_order": [
+          "BL",
+          "TL",
+          "TR",
+          "BR"
+        ],
+        "measurement_precision_mm": 0.5,
+        "measurement_source": "User ruler measurements, 2026-11-17; precision estimated \u00b10.5 mm",
+        "pattern_rows": [
+          "111111",
+          "110101",
+          "110111",
+          "101101",
+          "100011",
+          "111111"
+        ]
+      },
+      {
+        "id": 5,
+        "square": "d1",
+        "corners_mm": [
+          [
+            98.2,
+            2.5,
+            0.0
+          ],
+          [
+            78.2,
+            2.6,
+            0.0
+          ],
+          [
+            78.5,
+            22.1,
+            0.0
+          ],
+          [
+            98.5,
+            22.2,
+            0.0
+          ]
+        ],
+        "corner_order_verified": true,
+        "decoder_corner_order": [
+          "BR",
+          "BL",
+          "TL",
+          "TR"
+        ],
+        "measurement_precision_mm": 0.5,
+        "measurement_source": "User ruler measurements, 2026-11-17; precision estimated \u00b10.5 mm",
+        "pattern_rows": [
+          "111111",
+          "110001",
+          "101101",
+          "100111",
+          "100101",
+          "111111"
+        ]
+      },
+      {
+        "id": 6,
+        "square": "a2",
+        "corners_mm": [
+          [
+            22.0,
+            47.3,
+            0.0
+          ],
+          [
+            22.5,
+            27.4,
+            0.0
+          ],
+          [
+            2.5,
+            27.1,
+            0.0
+          ],
+          [
+            2.0,
+            47.1,
+            0.0
+          ]
+        ],
+        "corner_order_verified": true,
+        "decoder_corner_order": [
+          "TR",
+          "BR",
+          "BL",
+          "TL"
+        ],
+        "measurement_precision_mm": 0.5,
+        "measurement_source": "User ruler measurements, 2026-11-17; precision estimated \u00b10.5 mm",
+        "pattern_rows": [
+          "111111",
+          "101101",
+          "100011",
+          "111011",
+          "100011",
+          "111111"
+        ]
+      },
+      {
+        "id": 8,
+        "square": "c6",
+        "corners_mm": [
+          [
+            53.1,
+            147.0,
+            0.0
+          ],
+          [
+            73.1,
+            146.0,
+            0.0
+          ],
+          [
+            72.9,
+            126.1,
+            0.0
+          ],
+          [
+            52.9,
+            127.0,
+            0.0
+          ]
+        ],
+        "corner_order_verified": true,
+        "decoder_corner_order": [
+          "TL",
+          "TR",
+          "BR",
+          "BL"
+        ],
+        "measurement_precision_mm": 0.5,
+        "measurement_source": "User ruler measurements, 2026-11-17; precision estimated \u00b10.5 mm",
+        "pattern_rows": [
+          "111111",
+          "100001",
+          "100011",
+          "100101",
+          "101011",
+          "111111"
+        ]
+      },
+      {
+        "id": 9,
+        "square": "f5",
+        "corners_mm": [
+          [
+            129.0,
+            102.8,
+            0.0
+          ],
+          [
+            129.0,
+            122.8,
+            0.0
+          ],
+          [
+            149.0,
+            123.0,
+            0.0
+          ],
+          [
+            149.0,
+            103.0,
+            0.0
+          ]
+        ],
+        "corner_order_verified": true,
+        "decoder_corner_order": [
+          "BL",
+          "TL",
+          "TR",
+          "BR"
+        ],
+        "measurement_precision_mm": 0.5,
+        "measurement_source": "User ruler measurements, 2026-11-17; precision estimated \u00b10.5 mm",
+        "pattern_rows": [
+          "111111",
+          "100111",
+          "100001",
+          "110101",
+          "110011",
+          "111111"
+        ]
+      },
+      {
+        "id": 11,
+        "square": "f3",
+        "corners_mm": [
+          [
+            148.0,
+            72.0,
+            0.0
+          ],
+          [
+            149.0,
+            52.0,
+            0.0
+          ],
+          [
+            129.0,
+            51.1,
+            0.0
+          ],
+          [
+            128.0,
+            71.1,
+            0.0
+          ]
+        ],
+        "corner_order_verified": true,
+        "decoder_corner_order": [
+          "TR",
+          "BR",
+          "BL",
+          "TL"
+        ],
+        "measurement_precision_mm": 0.5,
+        "measurement_source": "User ruler measurements, 2026-11-17; precision estimated \u00b10.5 mm",
+        "pattern_rows": [
+          "111111",
+          "111101",
+          "111101",
+          "101011",
+          "110001",
+          "111111"
+        ]
+      }
+    ],
+    "source_sha256": "223b6ebc8a658aa725e20655b457a02ead2a08440aa5d601f81f67dca76e1256",
+    "corner_order": "canonical decoded top-left, top-right, bottom-right, bottom-left"
+  },
+  "label_stroke_mm": 0.025,
+  "slit_depth_mm": 1.2,
+  "grid_outline_mm": 0.35,
+  "grid_width_mm": 202,
+  "grid_depth_mm": 198,
+  "feet_height_mm": 3,
+  "grid_height_above_border_mm": 1,
+  "foot_width_mm": 12,
+  "foot_inset_mm": 12,
+  "nominal_cell_dimensions_mm": [
+    25,
+    24.5
+  ],
+  "measurements_updated_on": "2026-11-18",
+  "measurement_note": "Grid extent takes precedence over approximate cell pitches. Seam is modeled inside the 198 mm grid extent (inclusion unconfirmed). Body thickness is measured to the highest outer frame ledge: 15 mm plus 3 mm feet gives 18 mm. Grid, grey surround and thin black outline are 1 mm higher, at 19 mm. Frame width, ledge rise and foot footprint are estimates."
+}

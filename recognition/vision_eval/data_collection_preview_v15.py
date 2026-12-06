@@ -1000,6 +1000,23 @@ def _make_handler(feeds, engine):
             if path == "/status":
                 self._status()
                 return
+            if path in ("/arm-frame/0.jpg", "/arm-frame/1.jpg") and method == "GET":
+                feed = self._feeds[0 if path.endswith("/0.jpg") else 1]
+                if not hasattr(feed, "native_frame"):
+                    self._send(503, b"native camera unavailable", "text/plain")
+                    return
+                frame, seq, stamp, error = feed.native_frame()
+                if error or frame is None or stamp is None:
+                    self._send(503, b"frame unavailable", "text/plain")
+                    return
+                import cv2
+                ok, data = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 95])
+                if not ok:
+                    self._send(503, b"frame encoding failed", "text/plain")
+                    return
+                self._send(200, data.tobytes(), "image/jpeg", extra_headers={
+                    "X-Frame-Sequence": seq, "X-Frame-Age": time.monotonic() - stamp})
+                return
             if path in ("/frame/0.jpg", "/frame/1.jpg"):
                 idx = 0 if path == "/frame/0.jpg" else 1
                 self._frame(idx)

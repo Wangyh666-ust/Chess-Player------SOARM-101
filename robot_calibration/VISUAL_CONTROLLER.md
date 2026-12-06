@@ -3,7 +3,7 @@
 From the repository root, launch the **mock** panel (no devices opened):
 
 ```bash
-.venv-control/bin/python -m robot_calibration.collection.visual_controller \
+.venv-control/bin/python -m manipulation.controller.visual_controller \
   --output "runs/robot-calibration/visual-mock-$(date +%Y%m%d-%H%M%S-%N)"
 ```
 
@@ -74,7 +74,7 @@ configuration. Do not repurpose a powered hold's hardware snapshot as a passive
 startup snapshot. No gains, IDs, calibration or torque-off commands are written.
 
 ```bash
-.venv-robot-calibration/bin/python -m robot_calibration.collection.visual_controller \
+.venv-robot-calibration/bin/python -m manipulation.controller.visual_controller \
   --backend lerobot --session /absolute/path/to/reviewed-visual-session.json \
   --port /dev/serial/by-id/YOUR_VERIFIED_DEVICE --robot-id YOUR_SAVED_ROBOT_ID \
   --output "runs/robot-calibration/visual-hardware-$(date +%Y%m%d-%H%M%S-%N)"

@@ -153,6 +153,29 @@ class SupervisorTests(unittest.TestCase):
                                     3, 60, .5, 1., 10., clock)
         return supervisor, bus, clock, cancelled
 
+    def test_square_transfer_shoulder_settling_keeps_original_goal(self):
+        for direction in (1, -1):
+            s, bus, clock, _ = self.setup_session()
+            s.drift_ticks, s.shoulder_settle_ticks = 2, 4
+            s.begin('test')
+            for offset in (0, 4, 4, 4, 4, 3, 4):
+                bus.actual['shoulder_lift'] = 2000 + direction * offset
+                clock.now += .1
+                s.poll()
+                self.assertEqual(s.state, 'holding')
+            self.assertEqual(bus.goal['shoulder_lift'], 2000)
+            self.assertEqual(len(bus.writes), 1)
+            events = [row['event'] for row in s.events]
+            self.assertEqual(events.count('shoulder_settling_warning'), 1)
+            self.assertEqual(events.count('shoulder_hold_settled'), 1)
+            for offset in (5, 4, 0):
+                bus.actual['shoulder_lift'] = 2000 + direction * offset
+                clock.now += .1
+                s.poll()
+                self.assertEqual(s.state, 'intervention_required')
+            self.assertEqual(len(bus.writes), 1)
+            self.assertEqual(bus.releases, 0)
+
     def test_temperature_confirmation_preserves_deadline_and_arm_guard(self):
         from unittest.mock import patch
         for failure in ('deadline', 'arm_hot', 'missing_joint'):

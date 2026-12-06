@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd -- "$(dirname -- "$0")/.."
+if (( $# == 0 )); then set -- pawn rook bishop queen king; fi
+exec scripts/jog-arm --backend lerobot --record-round-trips "$@" \
+  --session runs/robot-calibration/manual-jog-20261122-093731/session-calibrated.json \
+  --port /dev/serial/by-id/usb-1a86_USB_Single_Serial_5B7B014135-if00 --robot-id yhwang_follower_arm \
+  --fixed-camera /dev/v4l/by-id/usb-CN02KX4NLG0004ABK00_USB_Camera_CN02KX4NLG0004ABK00-video-index0 \
+  --wrist-camera /dev/v4l/by-id/usb-HD_Camera_Manufacturer_USB_2.0_Camera-video-index0 \
+  --output "runs/robot-calibration/manual-piece-round-trips-$(date +%s%N)"

@@ -1,0 +1,8 @@
+{
+  "max_offset_deg": 0.5,
+  "max_offset_rate_deg_s": 5.0,
+  "activation_xy_m": 0.025,
+  "activation_height_m": 0.015,
+  "action_repeat": 4,
+  "scope": "Simulation only. Frozen ACT plus bounded joint corrections near placement, gated by fresh wrist feedback. No residual control of gripping."
+}

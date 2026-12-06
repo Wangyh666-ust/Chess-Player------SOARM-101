@@ -1,0 +1,29 @@
+{
+  "move": "f3d4",
+  "posture": "normal",
+  "ruler_edge_mm": null,
+  "poses_mm_deg": {
+    "f3": [
+      null,
+      null,
+      null
+    ],
+    "f1": [
+      null,
+      null,
+      null
+    ],
+    "h1": [
+      null,
+      null,
+      null
+    ],
+    "e5": [
+      null,
+      null,
+      null
+    ]
+  },
+  "remaining_poses_verified": false,
+  "evidence": []
+}

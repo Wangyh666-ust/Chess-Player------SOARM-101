@@ -147,17 +147,27 @@ lerobot-find-port
 
 ### Offline tests
 
-The [calibration workflow](../.github/workflows/calibration.yml) runs the
-offline suites on GitHub Actions. From the repository root, run these in a
-Python 3.12 environment with NumPy, SciPy and headless OpenCV installed:
+From the repository root on Linux, create a Python 3.12 test environment. Install
+the system's Tk bindings for the panel tests. PyBullet may require a C/C++
+compiler and Python development headers if pip builds a wheel locally.
 
 ```bash
+python3.12 -m venv .venv-offline
+source .venv-offline/bin/activate
+python -m pip install -r robot_calibration/requirements-offline.txt
 python -m unittest discover -s robot_calibration/tests -v
+python -m unittest discover -s manipulation/controller/tests -v
+python -m unittest discover -s gameplay/tests -v
 python -m unittest discover -s manipulation/tests -p test_calibration.py -v
+python -m unittest discover -s recognition/vision_eval -p test_camera_reconnect.py -v
+python -m unittest bench_sessions.01_reference_and_demo.test_operator_demo bench_sessions.02_opening_and_second_pickup.test_workflow -v
+python -m unittest discover -s final_demo -v
 ```
 
-These suites use mock hardware and saved or synthetic data. The graphical
-test skips on runners without a display.
+The [calibration workflow](../.github/workflows/calibration.yml) uses the same
+requirements and suites. The device-free tests use synthetic votes, temporary
+session files and mock devices. Tests that need original captures, optional policy
+weights or a display report skips when their inputs are unavailable.
 
 ## After replacing a motor
 
@@ -258,3 +268,7 @@ with the operator. Save the hardware and camera IDs, calibration and scene
 revisions, raw observations, independent errors with units, and pass/fail/not
 tested status. Keep the raw runs and machine-specific calibration files local.
 [Operator recovery procedure](ARM_OPERATOR_GUIDE.md#6-stop-recover-and-diagnose-a-timeout)
+
+## Playing Black against the arm
+
+See the [game controller, launch instructions and architecture](../gameplay/README.md).

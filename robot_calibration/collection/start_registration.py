@@ -11,11 +11,12 @@ from robot_calibration.board_pose import estimate_board_pose
 from robot_calibration.camera_calibration import load_target, marker_detector
 from robot_calibration.camera_geometry import camera_parameters, check_fit_target, undistort_points
 from robot_calibration.records import ARM, read_json as load, write_json
-from robot_calibration.kinematics import board_landmark, fixed_tip_point, gripper_link_pose
+from robot_calibration.kinematics import Robot, URDF, board_landmark, fixed_tip_point, gripper_link_pose
 
 ROOT = Path('runs/robot-calibration')
 BENCH_BOARD_HEIGHT_M = .0173
 BENCH_CELL_PITCH_M = (.202 / 8, .198 / 8)
+PAWN_REFERENCE_TRANSIT_HEIGHTS_M = (.092, .075)
 REFERENCES = {
     'e4': ('f4-e4-f4-1795320957796506596', 400),
     'e4_return': ('e4-f4-e4-1795325443461197397', 'registration.json'),
@@ -33,6 +34,33 @@ def level_pose(q, height_m=BENCH_BOARD_HEIGHT_M):
     x, y, yaw = q
     c, s = np.cos(yaw), np.sin(yaw)
     return np.array([[c, -s, 0, x], [s, c, 0, y], [0, 0, 1, height_m], [0, 0, 0, 1]])
+
+
+def transfer_start_setup(trial, observations, profile, calibration, ticks, *, robot=None):
+    """Read the fixed fingertip height in the registered board frame without motion."""
+    robot = Robot(str(URDF)) if robot is None else robot
+    tip = fixed_tip_point(load(ROOT / 'board23-tip-analysis/filtered/results.json'))
+    arm = arm_to_model(profile, arm_ticks_to_degrees(calibration, ticks))
+    board_from_base = np.linalg.inv(level_pose(median_fit(observations)['q']))
+    xyz_mm = 1000 * (board_from_base @ gripper_link_pose(robot, arm) @ tip)[:3]
+    pawn_reference = (trial['piece'], trial['source'], trial['destination']) == ('pawn', 'c4', 'g4')
+    minimum = 1000 * min(PAWN_REFERENCE_TRANSIT_HEIGHTS_M) if pawn_reference else None
+    return dict(tip_board_mm=xyz_mm.tolist(), elbow_raw=ticks['elbow_flex'],
+                reference_height_mm=None if trial.get('square_transfer') or trial.get('profiled_square_transfer') else 1000 * PAWN_REFERENCE_TRANSIT_HEIGHTS_M[0],
+                minimum_height_mm=minimum,
+                automatic_start_ready=minimum is None or bool(xyz_mm[2] >= minimum))
+
+
+def transfer_start_message(setup):
+    x, y, z = setup['tip_board_mm']
+    message = (f'Measured fixed fingertip in board coordinates: X {x:.1f}, Y {y:.1f}, Z {z:.1f} mm. '
+               f'Elbow {setup["elbow_raw"]} ticks.')
+    if setup["reference_height_mm"] is not None:
+        message += f' Reference height is {setup["reference_height_mm"]:g} mm.'
+    if not setup['automatic_start_ready']:
+        message += (f' Automatic startup blocked below the {setup["minimum_height_mm"]:g} mm high-start floor '
+                    'for the pawn reference.')
+    return message
 
 
 class Registration:
@@ -157,6 +185,12 @@ def median_fit(samples):
                 residuals_m=np.median([s['residuals_m'] for s in samples], axis=0).tolist())
 
 
+def rank1_edge_mm(registration):
+    """Signed distance from the base origin to the playing edge along board +Y."""
+    board_from_base = np.linalg.inv(level_pose(median_fit(registration)['q']))
+    return float(-1000 * board_from_base[1, 3])
+
+
 def displacement(reference, current, square):
     point = board_landmark(square, BENCH_CELL_PITCH_M, 0.)
     old, new = reference['q'], current['q']
@@ -167,20 +201,35 @@ def displacement(reference, current, square):
     return shift, float(np.arctan2(np.sin(new[2]-old[2]), np.cos(new[2]-old[2])))
 
 
-def capture_registration(video, keys, output, check_session=None):
+def capture_registration(video, keys, output, check_session=None, *, square='d4', wait_for_markers=False):
     reg = Registration()
+    if not keys and square == 'c6':
+        # A centered pickup piece covers marker 8 on c6. Use the surveyed
+        # a2 marker instead and retain the independent reprojection checks.
+        reg.anchors = {1, 4, 5, 6}
     refs = {key: reg.reference(key) for key in keys}
     surveyed = None if keys else reg.reference('e4_return')
     deadline = time.monotonic() + 12
     samples = []
+    generation = getattr(video, 'connection_generation', None)
     current = video.latest_sample
     last_index = current[0] if current is not None else None
     error = 'No fresh frame'
-    while len(samples) < 14 and time.monotonic() < deadline:
+    while len(samples) < 14:
+        if time.monotonic() >= deadline:
+            if not wait_for_markers:
+                break
+            print(f'Waiting for 14 fresh registration samples ({error}). S stops.', flush=True)
+            deadline = time.monotonic() + 12
         if check_session is not None:
             check_session()
         video.check()
         latest = video.latest_sample
+        current_generation = getattr(video, 'connection_generation', None)
+        if current_generation != generation:
+            generation = current_generation
+            samples.clear()
+            last_index = None
         if latest is None or latest[0] == last_index:
             time.sleep(.02)
             continue
@@ -189,23 +238,28 @@ def capture_registration(video, keys, output, check_session=None):
             sample = reg.measure(frame)
             sample.update(frame=last_index, frame_time_s=frame_time_s)
             if surveyed is not None:
-                displacement(surveyed, sample, 'd4')
+                displacement(surveyed, sample, square)
             for key in keys:
                 displacement(refs[key], sample, key[:2])
         except (ValueError, RuntimeError) as exc:
             error = str(exc)
             continue
         samples.append(sample)
+        if len(samples) == 14 and not keys:
+            first, second = median_fit(samples[:7]), median_fit(samples[7:])
+            try:
+                shift, yaw = displacement(first, second, square)
+                if np.linalg.norm(shift) > .001 or abs(yaw) > np.deg2rad(.4):
+                    raise ValueError('Unstable live board registration')
+            except ValueError as exc:
+                if not wait_for_markers:
+                    raise
+                error = str(exc)
+                print(f'{error}. Collecting 14 fresh frames. S stops.', flush=True)
+                samples.clear()
     if len(samples) != 14:
         raise ValueError(f'Startup registration incomplete: {error}')
     result = {}
-    if not keys:
-        # Absolute planning uses the current board transform. Compare independent
-        # halves at the destination and retain the surveyed marker-geometry check.
-        first, second = median_fit(samples[:7]), median_fit(samples[7:])
-        shift, yaw = displacement(first, second, 'd4')
-        if np.linalg.norm(shift) > .001 or abs(yaw) > np.deg2rad(.4):
-            raise ValueError('Unstable live board registration')
     for key in keys:
         first = displacement(refs[key], median_fit(samples[:7]), key[:2])
         second = displacement(refs[key], median_fit(samples[7:]), key[:2])

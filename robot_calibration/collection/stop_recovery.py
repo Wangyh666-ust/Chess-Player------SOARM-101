@@ -8,12 +8,13 @@ import math
 import os
 import select
 import termios
+import tty
 from collections import deque
 from pathlib import Path
 import time
 
 from robot_calibration.records import ARM, JOINTS
-from .placement_guards import validate_temperatures
+from manipulation.controller.placement_guards import validate_temperatures
 
 
 def hold_measured_pose(bus, bounds, max_read_s, clock=time.monotonic):
@@ -94,7 +95,7 @@ class StopSupervisor:
     """
 
     def __init__(self, bus, cancel_trajectory, bounds, drift_ticks, max_temperature,
-                 read_deadline_s, poll_deadline_s, hold_deadline_s, clock=time.monotonic, emit=None):
+                 read_deadline_s, poll_deadline_s, hold_deadline_s, clock=time.monotonic, emit=None, *, shoulder_settle_ticks=None):
         self.emit = emit
         self.logging_failed = False
         self.bus = bus
@@ -113,6 +114,11 @@ class StopSupervisor:
                 raise ValueError('Ordered raw integer bounds required')
 
         self.drift_ticks = drift_ticks
+        if shoulder_settle_ticks is not None and (type(shoulder_settle_ticks) is not int or shoulder_settle_ticks <= 0):
+            raise ValueError('Shoulder settling envelope must be a positive integer')
+        self.shoulder_settle_ticks = shoulder_settle_ticks
+        self.shoulder_samples = deque(maxlen=4)
+        self.shoulder_settled = False
         self.max_temperature = max_temperature
         self.read_deadline_s = read_deadline_s
         self.poll_deadline_s = poll_deadline_s
@@ -162,6 +168,28 @@ class StopSupervisor:
         self.last_poll = self.clock()
         return self.poll()
 
+    def shoulder_settling(self, value):
+        """Recognize a bounded settling step against the original, unchanged hold goal."""
+        offset = value - self.goal['shoulder_lift']
+        if abs(offset) <= self.drift_ticks:
+            self.shoulder_samples.clear()
+            self.shoulder_settled = False
+            return True
+        if self.shoulder_settle_ticks is None or abs(offset) > self.shoulder_settle_ticks:
+            return False
+        if self.shoulder_samples and self.shoulder_samples[-1] * offset < 0:
+            return False
+        if not self.shoulder_samples:
+            self.record('shoulder_settling_warning', measured=value, goal=self.goal['shoulder_lift'],
+                        offset_ticks=offset, limit_ticks=self.shoulder_settle_ticks)
+        self.shoulder_samples.append(offset)
+        # Four samples within one encoder tick match the transfer's settle criterion.
+        stable = len(self.shoulder_samples) == 4 and max(self.shoulder_samples) - min(self.shoulder_samples) <= 1
+        if stable and not self.shoulder_settled:
+            self.record('shoulder_hold_settled', measured=value, goal=self.goal['shoulder_lift'], offset_ticks=offset)
+        self.shoulder_settled = stable
+        return True
+
     def poll(self):
         """Check feedback without refreshing targets or concealing drift.
 
@@ -196,7 +224,7 @@ class StopSupervisor:
                 issues.append('Position mode changed')
             if any(v != 1 for v in readings['Torque_Enable'].values()):
                 issues.append('Torque changed; never re-enable automatically')
-            def confirm_temperature():
+            def confirm_temperature(joint):
                 values = self.bus.sync_read('Present_Temperature', normalize=False)
                 readings.setdefault('Temperature_Confirmation', []).append(values.copy())
                 if set(values) != set(JOINTS) or any(type(v) is not int or v < 0 for v in values.values()):
@@ -205,7 +233,7 @@ class StopSupervisor:
                     raise RuntimeError('Temperature confirmation deadline exceeded')
                 if any(v >= self.max_temperature for v in values.values()):
                     raise RuntimeError('Temperature threshold confirmed')
-                return values['gripper']
+                return values[joint]
 
             validate_temperatures(readings['Present_Temperature'], confirm_temperature,
                                   maximum=self.max_temperature, deadline_s=self.read_deadline_s,
@@ -217,8 +245,12 @@ class StopSupervisor:
                 low, high = self.bounds[joint]
                 if not low <= value <= high:
                     issues.append(f'{joint} outside reviewed bounds')
-                if self.goal and joint in ARM and abs(value - self.goal[joint]) > self.drift_ticks:
-                    issues.append(f'{joint} moved away from latched hold')
+                if self.goal and joint in ARM:
+                    if joint == 'shoulder_lift' and self.state == 'holding':
+                        if not self.shoulder_settling(value):
+                            issues.append(f'{joint} moved away from latched hold')
+                    elif abs(value - self.goal[joint]) > self.drift_ticks:
+                        issues.append(f'{joint} moved away from latched hold')
         except Exception as exc:
             issues.append(f'Feedback unavailable: {exc}')
 
@@ -333,6 +365,51 @@ class TerminalOperator:
 
     def close(self):
         os.close(self.fd)
+
+
+class StepKeys:
+    """Read single keystrokes from the local operator's terminal."""
+    def __init__(self, terminal):
+        self.terminal = terminal
+        self.settings = termios.tcgetattr(terminal.fd)
+        self.recovering = False
+        self.manual_carry = False
+        tty.setcbreak(terminal.fd)
+
+    def event(self, timeout):
+        if not select.select([self.terminal.fd], [], [], timeout)[0]:
+            return None
+        key = os.read(self.terminal.fd, 4096).lower()
+        if not key:
+            return 'input-closed'
+        if self.recovering:
+            return 'power-off-supported' if key == b'p' else None
+        if b's' in key:
+            return 'stop'
+        if self.manual_carry and len(key) == 1 and key in b'qwertazdfg':
+            return key.decode('ascii')
+        if key == b'j':
+            return 'setup_jog'
+        if key == b'f':
+            return 'already_flat'
+        if key == b'g':
+            return 'already_gripped'
+        if key in (b'\r', b'\n'):
+            return 'next'
+        return None
+
+    def notify(self, message):
+        if self.recovering and message.startswith('Trajectory stopped.'):
+            self.terminal.discard_pending()
+            message = ('Support the arm and any held piece. Switch off motor power. '
+                       'Once both are done, press P to finish.')
+        self.terminal.notify(message)
+
+    def close(self):
+        try:
+            termios.tcsetattr(self.terminal.fd, termios.TCSANOW, self.settings)
+        finally:
+            self.terminal.close()
 
 
 def supervise(supervisor, reason, operator, poll_s, clock=time.monotonic, sleep=time.sleep):

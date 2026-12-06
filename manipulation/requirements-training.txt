@@ -1,0 +1,3 @@
+# Install alongside simulation/requirements.txt in an isolated environment.
+# Choose a CPU or ROCm wheel source explicitly; see README installation commands.
+torch==2.9.1

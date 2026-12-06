@@ -1,0 +1,35 @@
+{
+  "piece": "rook",
+  "source": "runs/robot-calibration/manual-piece-round-trips-1795689132735695362/reviewed-round-trips.json",
+  "fk_measurements": "runs/manipulation/full-transfer-six-pieces-r1/archive-evidence.json",
+  "trials": [
+    3,
+    4
+  ],
+  "pickup": {
+    "height_correction_mm": 3.5,
+    "fixed_tip_height_mm": 13.262,
+    "planned_fixed_tip_height_mm": 11.0,
+    "opening_window_ticks": [
+      2174,
+      2208
+    ],
+    "closing_goal_ticks": 2124,
+    "loaded_window_ticks": [2134, 2135],
+    "loaded_encoder_ticks": 2134,
+    "gripper_local_offset_mm": [-7.09, 0.0],
+    "pitch_deg": 82.878,
+    "wrist_roll_ticks_by_source": {
+      "e4": 2026,
+      "f4": 2026
+    }
+  },
+  "place": {
+    "pre_open_fixed_tip_height_mm": 13.207,
+    "finish_open_stroke_on_sag": true,
+    "opening_window_ticks": [
+      2183,
+      2208
+    ]
+  }
+}

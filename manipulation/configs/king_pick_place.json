@@ -1,0 +1,31 @@
+{
+  "piece": "king",
+  "source": "runs/robot-calibration/manual-piece-round-trips-1795689132735695362/reviewed-round-trips.json",
+  "fk_measurements": "runs/manipulation/full-transfer-six-pieces-r1/archive-evidence.json",
+  "trials": [
+    9,
+    10
+  ],
+  "pickup": {
+    "fixed_tip_height_mm": 14.845,
+    "opening_window_ticks": [
+      2183,
+      2203
+    ],
+    "closing_goal_ticks": 2119,
+    "loaded_window_ticks": [2121, 2129],
+    "loaded_encoder_ticks": 2127,
+    "pitch_deg": 82.834,
+    "wrist_roll_ticks_by_source": {
+      "e4": 2026,
+      "f4": 2026
+    }
+  },
+  "place": {
+    "pre_open_fixed_tip_height_mm": 14.398,
+    "opening_window_ticks": [
+      2183,
+      2203
+    ]
+  }
+}

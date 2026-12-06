@@ -1,6 +1,6 @@
 import unittest
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 try:
     import numpy as np
@@ -46,6 +46,46 @@ class StartupRegistrationTest(unittest.TestCase):
         self.reg.detector.detectMarkers.return_value = corners, np.array(list(geometry))[:, None], []
         return self.reg.measure(self.frame)
 
+    def test_game_waits_for_markers_and_uses_fourteen_frames_after_reconnect(self):
+        camera = Mock(latest_sample=None, connection_generation=0)
+        now = 0.
+        def poll():
+            nonlocal now
+            now += 1
+            if now == 8:
+                camera.connection_generation += 1
+            camera.latest_sample = (int(now), now, object()) if now < 8 or now > 40 else None
+        registration = Mock()
+        registration.measure.side_effect = lambda frame: {}
+        with (patch.object(reg, 'Registration', return_value=registration),
+              patch.object(reg, 'median_fit'), patch.object(reg, 'displacement', return_value=(np.zeros(3), 0.)),
+              patch.object(reg, 'time', monotonic=lambda: now, sleep=lambda _: None),
+              patch.object(reg, 'write_json') as save):
+            reg.capture_registration(camera, [], Path('.'), poll, wait_for_markers=True)
+        self.assertEqual([r['frame'] for r in save.call_args.args[1]['observations']], list(range(41, 55)))
+
+    def test_c6_capture_replaces_covered_anchor_only_for_c6(self):
+        for square, anchors in (('c6', {1, 4, 5, 6}), ('d4', {1, 4, 5, 8})):
+            with self.subTest(square=square):
+                camera = Mock(latest_sample=None)
+                frames = iter(range(1, 15))
+
+                def poll():
+                    i = next(frames)
+                    camera.latest_sample = (i, float(i), self.frame)
+
+                def observe(_):
+                    self.assertEqual(self.reg.anchors, anchors)
+                    return dict(q=[0., 0., 0.], residuals_m=[[0., 0., 0.]])
+
+                self.reg.anchors = {1, 4, 5, 8}
+                with (patch.object(reg, 'Registration', return_value=self.reg),
+                      patch.object(self.reg, 'measure', side_effect=observe),
+                      patch.object(self.reg, 'reference', side_effect=observe),
+                      patch.object(reg, 'write_json') as save):
+                    reg.capture_registration(camera, [], Path('.'), poll, square=square)
+                self.assertEqual(len(save.call_args.args[1]['observations']), 14)
+
     def test_detect_base_change_independent_of_camera_shift(self):
         old = reg.level_pose([.115, .102, -1.59])
         new = reg.level_pose([.117, .101, -1.58])
@@ -55,6 +95,42 @@ class StartupRegistrationTest(unittest.TestCase):
             expected = ((new-old) @ [file_x*.202/8, 3.5*.198/8, 0, 1])[:3]
             np.testing.assert_allclose(shift, expected, atol=1e-5)
             self.assertAlmostEqual(yaw, .01, places=4)
+
+    def test_game_discards_unstable_batch_before_accepting_registration(self):
+        camera = Mock(latest_sample=None, connection_generation=0)
+        frames = iter(range(1, 29))
+        def poll():
+            index = next(frames)
+            camera.latest_sample = (index, float(index), object())
+
+        def displacement(first, second, square):
+            shift = .002 if second.get('last_frame') == 14 else 0.
+            return np.array([shift, 0., 0.]), 0.
+
+        with (patch.object(reg, 'Registration') as registration,
+              patch.object(reg, 'median_fit', side_effect=lambda rows: {'last_frame': rows[-1]['frame']}),
+              patch.object(reg, 'displacement', side_effect=displacement),
+              patch.object(reg, 'write_json') as save):
+            registration.return_value.measure.side_effect = lambda _: {}
+            reg.capture_registration(camera, [], Path('.'), poll, wait_for_markers=True)
+        self.assertEqual([s['frame'] for s in save.call_args.args[1]['observations']], list(range(15, 29)))
+
+    def test_game_recollects_when_two_valid_half_batches_disagree_on_marker_geometry(self):
+        camera = Mock(latest_sample=None, connection_generation=0)
+        frames = iter(range(1, 29))
+        def poll():
+            i = next(frames)
+            camera.latest_sample = (i, float(i), i)
+
+        def observation(i):
+            offset = -.001 if 1 <= i <= 7 else .001 if 8 <= i <= 14 else 0.
+            return dict(q=[0., 0., 0.], residuals_m=[[offset, 0., 0.]])
+
+        with (patch.object(reg, 'Registration') as registration, patch.object(reg, 'write_json') as save):
+            registration.return_value.reference.return_value = observation(0)
+            registration.return_value.measure.side_effect = observation
+            reg.capture_registration(camera, [], Path('.'), poll, wait_for_markers=True)
+        self.assertEqual([s['frame'] for s in save.call_args.args[1]['observations']], list(range(15, 29)))
 
     def test_missing_marker_aborts(self):
         self.reg.detector.detectMarkers.return_value = [], np.array([[1], [4], [20]]), []

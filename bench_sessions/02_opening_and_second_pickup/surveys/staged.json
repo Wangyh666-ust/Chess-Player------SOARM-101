@@ -1,0 +1,37 @@
+{
+  "move": "g1f3",
+  "posture": "raised",
+  "ruler_edge_mm": null,
+  "poses_mm_deg": {
+    "g1": [
+      null,
+      null,
+      null
+    ],
+    "f1": [
+      null,
+      null,
+      null
+    ],
+    "h1": [
+      null,
+      null,
+      null
+    ]
+  },
+  "remaining_poses_verified": false,
+  "evidence": [],
+  "jaw": {
+    "target_mm": 14.1,
+    "depth_mm": 5,
+    "ticks": [
+      null,
+      null
+    ],
+    "gaps_mm": [
+      null,
+      null
+    ],
+    "uncertainty_mm": null
+  }
+}

@@ -18,7 +18,8 @@ import sys
 import subprocess
 import time
 
-from robot_calibration.collection import placement_guards, stop_recovery
+from manipulation.controller import placement_guards
+from robot_calibration.collection import stop_recovery
 from robot_calibration.records import ARM as ARM_JOINTS, JOINTS, sha256
 
 
@@ -172,9 +173,11 @@ class LeRobotArm:
     def normalized_positions(self, values):
         return placement_guards.normalized_positions(self.bus, values)
 
-    def prepare_recovery(self, config_path, limits, output):
+    def prepare_recovery(self, config_path, limits, output, *, shoulder_settle_ticks=None):
         """Prepare console, audit log and raw envelope before enabling motors."""
         config = stop_recovery.load_config(config_path)
+        if shoulder_settle_ticks is not None:
+            config['shoulder_settle_ticks'] = shoulder_settle_ticks
         bounds = {}
         for joint in JOINTS:
             calibration = self.bus.calibration[joint]
@@ -460,7 +463,7 @@ def main(argv=None):
     schedule = (response_schedule(args.hz, args.amplitude_deg, args.ramp_s, args.hold_s, args.cycles)
                 if args.mode == "joint_response" else [("read", 0.0)] * math.ceil(args.duration_s * args.hz))
     if args.mode == "pickup":
-        from robot_calibration.collection.pickup_trial import load_pickup
+        from manipulation.controller.pickup_trial import load_pickup
         args.trajectory_sha256 = sha256(args.trajectory)
         _, schedule = load_pickup(args.trajectory, args.hz, JOINTS, limits)
     if len(schedule) / args.hz > 300:
@@ -489,7 +492,7 @@ def main(argv=None):
             arm = MockArm()
         video = None
         if args.camera:
-            from robot_calibration.collection.pickup_trial import VideoRecorder
+            from manipulation.controller.pickup_trial import VideoRecorder
             video = VideoRecorder(args.camera, args.camera_fps)
         result = run(args, arm, limits, schedule, video)
         print(f"{result['status']}: {result['samples']} samples in {args.output} ({args.backend})")
