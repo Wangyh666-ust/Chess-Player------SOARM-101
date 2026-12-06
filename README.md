@@ -42,6 +42,8 @@ python3 -m robot_calibration.collection.collect_robot_calibration \
 
 ## Recorded evidence
 
+The October 23 recognition report documents the live two-camera preview with R1 and the held-out detector evaluation with R3. [English report](REAL_VISION.en.md) · [中文报告](REAL_VISION.md)
+
 The November 10 simulation uses scanned pieces, 25.223 mm squares and native-contact holding. The clone includes the robot and collision geometry, three ten-action inputs, selected raw audits, the static previews and the seed-202 video. The handoff ZIP packages the simulation. The calibration guide records separate physical measurements and their scope. Raw bench videos, operator configurations, detector and ACT weights, training sets and generated run trees are local inputs. [Control handoff](CONTROL_HANDOFF.md) · [Handoff ZIP](docs/assets/control-handoff-20261110-v2.zip) · [Asset provenance](THIRD_PARTY.md) · [Physical validation](robot_calibration/README.md#what-has-been-validated)
 
 [![Current SO-ARM101 ten-step simulation, seed 202](docs/assets/current-success-seed202-20261110.jpg)](https://wangyh666-ust.github.io/Chess-Player------SOARM-101/#successful-game)

@@ -4,6 +4,10 @@ This source snapshot pairs the fixed C2 camera with the wrist-mounted C1 camera.
 
 The Ubuntu service and Windows preview operate independently of the arm controller. The recognition code expects a compatible detector checkpoint, camera calibration, and local reference frames. This directory contains source, example configuration and the project's marker calibration. Each installation supplies its own checkpoint and camera images.
 
+## October 2026 recognition experiments
+
+The October 23 live acceptance run used R1 to display piece classes, boxes and board coordinates. R3 was evaluated offline on two held-out board positions. The reports include the per-camera results and the remaining detection errors. [English report](../REAL_VISION.en.md) · [中文报告](../REAL_VISION.md) · [Evaluation artifacts](../artifacts/real-vision-20261023/README.md)
+
 ## Deployment and portability
 
 In our project setup, both USB cameras were connected to an Ubuntu computer. Ubuntu captured frames, ran YOLO and ArUco, fused the two views, and served the results over HTTP. A separate Windows computer connected to that service and hosted the bilingual preview and final board confirmation. The optional SSH launcher can start the service remotely. The preview's `--serve` mode connects over HTTP to a service that is already running.
