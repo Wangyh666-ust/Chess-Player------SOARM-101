@@ -7,9 +7,14 @@ import math
 import time
 from urllib.parse import urlsplit
 
-from review import LABELS
-from live_review_queue_v2 import select_candidates, summarize
-from five_window_vote import summarize as summarize_five
+if __package__:
+    from .review import LABELS
+    from .live_review_queue_v2 import select_candidates, summarize
+    from .five_window_vote import summarize as summarize_five
+else:
+    from review import LABELS
+    from live_review_queue_v2 import select_candidates, summarize
+    from five_window_vote import summarize as summarize_five
 
 
 SQUARES = tuple(f + r for r in "87654321" for f in "abcdefgh")
@@ -20,6 +25,10 @@ SKEW = 0.35
 WINDOW = 2.0
 WINDOWS = 3
 SNAPSHOT_WINDOWS = 5
+
+
+class IncompleteVote(RuntimeError):
+    """Another capture is needed to assemble consecutive live windows."""
 
 
 def _http_get(upstream):
@@ -140,7 +149,7 @@ def collect(upstream, cropper, progress=lambda *_: None, *, get=None,
             break
         sleep(0.15)
     if anchor is None:
-        raise RuntimeError("双摄预热超时。请确认 Ubuntu 的双摄预览可用、棋盘编码清晰可见。")
+        raise IncompleteVote("双摄预热超时。请确认 Ubuntu 的双摄预览可用、棋盘编码清晰可见。")
 
     start = clock()
     windows, pairs = [], {}
@@ -158,7 +167,7 @@ def collect(upstream, cropper, progress=lambda *_: None, *, get=None,
             actual = win["window_start"]
             if abs(actual - expected) < 1e-5:
                 if abs(win["window_end"] - actual - WINDOW) > 1e-5 or win["frames"] <= 0:
-                    raise RuntimeError("投票窗口的时间或帧数不完整。")
+                    raise IncompleteVote("投票窗口的时间或帧数不完整。")
                 windows.append(({k: win[k] for k in ("window_start", "window_end", "frames")}, rows))
             elif actual > expected + 1e-5:
                 break
@@ -183,7 +192,7 @@ def collect(upstream, cropper, progress=lambda *_: None, *, get=None,
         sleep(0.15)
 
     if len(windows) != window_count:
-        raise RuntimeError(f"只收齐 {len(windows)}/{window_count} 个连续投票窗口，请重新识别。")
+        raise IncompleteVote(f"只收齐 {len(windows)}/{window_count} 个连续投票窗口，请重新识别。")
     progress("collecting", span)
     vote = summarize_five if window_count == SNAPSHOT_WINDOWS else summarize
     local, reasons, queue = vote(windows, observations, SQUARES, _label)
