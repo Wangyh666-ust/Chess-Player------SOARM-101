@@ -14,4 +14,4 @@ case "${1:-help}" in
   *) echo 'Usage: measure-chess-arm {preview|run|measure-start|plan} [options]' >&2; exit 2 ;;
 esac
 exec "${CALIBRATION_PYTHON:-.venv-robot-calibration/bin/python}" \
-  -m robot_calibration.collection.powered_placement "$@"
+  -m manipulation.controller.powered_placement "$@"

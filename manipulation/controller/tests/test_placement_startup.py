@@ -1,10 +1,11 @@
 """Offline verification of the powered placement startup transition."""
 import unittest
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
-from robot_calibration.collection.placement_guards import JOINTS, StartupTorqueTimeout, check_feedback, seed_and_verify
-from robot_calibration.collection.powered_placement import check_next, validate_plan
+from manipulation.controller import placement_guards
+from manipulation.controller.placement_guards import JOINTS, StartupTorqueTimeout, check_feedback, seed_and_verify
+from manipulation.controller.powered_placement import check_next, validate_plan
 
 
 class PlacementStartupTests(unittest.TestCase):
@@ -26,11 +27,25 @@ class PlacementStartupTests(unittest.TestCase):
             check_next(bad, {}, positions, dict, plan)
 
     def verify(self, flags, error=None, drift=0, passive_drift=False, goal_errors=(),
-               write_error=None, enable_if_all_off=False):
+               write_error=None, enable_if_all_off=False, goal_settle_s=0., status_settle_s=0., addressed_delay_s=0.):
         bus = Mock()
         bus.calibration = {joint: SimpleNamespace(id=i) for i, joint in enumerate(JOINTS)}
         bus._unnormalize.side_effect = lambda values: values
-        bus.sync_write.side_effect = write_error
+        now = 0.
+        seeded_at = 0.
+        bad_goal_at = None
+
+        def sleep(seconds):
+            nonlocal now
+            now += seconds
+
+        def write_seed(*_, **__):
+            nonlocal seeded_at
+            seeded_at = now
+            if write_error is not None:
+                raise write_error
+
+        bus.sync_write.side_effect = write_seed
         observed = []
         passive_positions = 0
         def registers(name, **kwargs):
@@ -46,22 +61,30 @@ class PlacementStartupTests(unittest.TestCase):
                 if isinstance(values, Exception):
                     raise values
                 return dict(zip(JOINTS, values))
+            if seeded and name == 'Status' and bad_goal_at is not None and now - bad_goal_at < status_settle_s:
+                raise ConnectionError('Status: Checksum error')
             values = {'Lock': 1, 'Present_Position': 1000 + (drift if seeded else 0),
                       'Present_Temperature': 25, 'Torque_Enable': 0, 'Status': 0, 'Operating_Mode': 0}
             return dict.fromkeys(JOINTS, values[name])
         bus.sync_read.side_effect = registers
         failures = iter(goal_errors)
         def addressed(name, joint, **kwargs):
-            if name == 'Goal_Position' and joint == 'shoulder_lift' and bus.sync_write.called:
-                failure = next(failures, None)
+            nonlocal bad_goal_at, now
+            now += addressed_delay_s
+            if name == 'Goal_Position' and joint == 'shoulder_pan' and bus.sync_write.called:
+                failure = (ConnectionError('motor ID 1: Checksum error') if now - seeded_at < goal_settle_s
+                           else next(failures, None))
                 if failure:
+                    bad_goal_at = now
                     raise failure
             return 1 if name == 'Lock' else 1000
         bus.read.side_effect = addressed
         arm = SimpleNamespace(bus=bus, motion_cancelled=False, recovery=object(), enabled=False)
         def run():
-            seed_and_verify(arm, dict.fromkeys(JOINTS, 1000), JOINTS, lambda *args: None,
-                            enable_if_all_off=enable_if_all_off)
+            with (patch.object(placement_guards.time, 'monotonic', side_effect=lambda: now),
+                  patch.object(placement_guards.time, 'sleep', side_effect=sleep)):
+                seed_and_verify(arm, dict.fromkeys(JOINTS, 1000), JOINTS, lambda *args: None,
+                                enable_if_all_off=enable_if_all_off)
         if error:
             with self.assertRaises(error):
                 run()
@@ -78,6 +101,10 @@ class PlacementStartupTests(unittest.TestCase):
         self.assertEqual(bus.enable_torque.call_count, int(enable_if_all_off))
         return observed
 
+    def test_slow_verified_startup_reads_send_only_one_seed(self):
+        on = (1,) * 6
+        self.assertEqual(self.verify([on, on], addressed_delay_s=.6), [on, on])
+
     def test_failed_goal_write_still_requires_recovery(self):
         self.verify([(1,) * 6], TimeoutError, write_error=TimeoutError('Write timeout'))
 
@@ -92,6 +119,10 @@ class PlacementStartupTests(unittest.TestCase):
     def test_elbow_only_sample_retries_without_another_write(self):
         on, mixed = (1,)*6, (0,0,1,0,0,0)
         self.assertEqual(self.verify([mixed, on, on]), [mixed, on, on])
+
+    def test_latest_mixed_torque_pattern_waits_before_addressed_goal_read(self):
+        on, mixed = (1,) * 6, (1, 0, 1, 0, 0, 1)
+        self.assertEqual(self.verify([mixed, on, on], goal_settle_s=.015, status_settle_s=.015), [mixed, on, on])
 
     def test_mixed_after_one_all_on_resets_confirmation(self):
         on, mixed = (1,)*6, (1,1,1,1,1,0)
@@ -140,12 +171,26 @@ class PlacementStartupTests(unittest.TestCase):
         bus.sync_write.assert_not_called()
         bus.write.assert_not_called()
 
+    def test_late_encoder_reply_cannot_mask_an_already_reported_fault(self):
+        bus = Mock()
+        positions = dict.fromkeys(JOINTS, 1000)
+        def read(name, **kwargs):
+            if name == 'Present_Position':
+                raise TimeoutError('No position reply')
+            if name == 'Goal_Position':
+                return positions.copy()
+            return dict.fromkeys(JOINTS, int(name in ('Torque_Enable', 'Status')))
+        bus.sync_read.side_effect = read
+        with self.assertRaisesRegex(RuntimeError, 'motor fault'):
+            check_feedback(bus, positions, positions, dict.fromkeys(JOINTS, (900, 1100)))
+        bus.sync_write.assert_not_called()
+
     def test_repeated_checksum_failure_stops(self):
         bad = ConnectionError('motor 5: Checksum error')
         self.assertEqual(self.verify([bad, bad], ConnectionError), [bad, bad])
 
     def test_addressed_goal_checksum_recovers_once(self):
         on = (1,) * 6
-        error = ConnectionError('motor ID 2 after 1 tries. Checksum error')
-        self.assertEqual(self.verify([on], goal_errors=[error]), [on, on, on])
+        error = ConnectionError('motor ID 1 after 1 tries. Checksum error')
+        self.assertEqual(self.verify([on], goal_errors=[error], status_settle_s=.015), [on, on, on])
         self.verify([on], ConnectionError, goal_errors=[error, error])

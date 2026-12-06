@@ -1,0 +1,217 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd -- "$(dirname -- "$0")/.."
+
+usage() {
+  printf 'Usage: %s --all [FIRST_TRIAL]\n       %s TRIAL [--interactive | --record | --check-auto | --preflight-live]\n       %s 1 --check-elbow-hold | --check-wrist\n       %s --game-demo [--compact-start] | --preview-game-demo\n' "$0" "$0" "$0" "$0" >&2
+  exit 2
+}
+
+(( $# >= 1 && $# <= 2 )) || usage
+game_demo=false
+compact_start=false
+if [[ $1 == --preview-game-demo ]]; then
+  (( $# == 1 )) || usage
+  exec "${CHESS_SIM_PYTHON:-.venv-control/bin/python}" -m manipulation.game_demo
+elif [[ $1 == --game-demo ]]; then
+  if (( $# == 2 )); then
+    [[ $2 == --compact-start ]] || usage
+    compact_start=true
+  fi
+  trial=1
+  mode=--interactive
+  game_demo=true
+elif [[ $1 == --all ]]; then
+  trial=${2:-1}
+  mode=--interactive
+  last=12
+else
+  trial=$1
+  mode=${2:-}
+  last=$trial
+fi
+[[ $trial =~ ^([1-9]|1[0-2])$ ]] || usage
+[[ $mode =~ ^(--interactive|--record|--check-auto|--preflight-live|--check-elbow-hold|--check-wrist)?$ ]] || usage
+
+sheet=runs/manipulation/supervised-transfer-selection-r1/physical-trials.csv
+if [[ -z $mode ]]; then
+  exec scripts/jog-arm --preview-transfer-trial "$sheet" "$trial"
+fi
+
+hardware=(
+  --session "${CHESS_ARM_SESSION:-runs/robot-calibration/manual-jog-20261122-093731/session-calibrated.json}"
+  --port "${CHESS_ARM_PORT:-/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B7B014135-if00}"
+  --robot-id "${CHESS_ARM_ROBOT_ID:-yhwang_follower_arm}"
+  --fixed-camera "${CHESS_FIXED_CAMERA:-/dev/v4l/by-id/usb-CN02KX4NLG0004ABK00_USB_Camera_CN02KX4NLG0004ABK00-video-index0}"
+  --wrist-camera "${CHESS_WRIST_CAMERA:-/dev/v4l/by-id/usb-HD_Camera_Manufacturer_USB_2.0_Camera-video-index0}"
+)
+
+check_route() {
+  PYTHONPATH=".:${CALIBRATION_PYTHON_LIB:-.venv-robot-calibration/lib/python3.12/site-packages}${PYTHONPATH:+:$PYTHONPATH}" \
+    "${CHESS_SIM_PYTHON:-.venv-control/bin/python}" -m manipulation.controller.trial1_clearance \
+    --sheet "$sheet" --trial "$trial" "$@"
+}
+
+preflight() {
+  local output=$1
+  "${CALIBRATION_PYTHON:-.venv-robot-calibration/bin/python}" \
+    -m manipulation.controller.transfer_preflight "${hardware[@]}" --sheet "$sheet" \
+    --trial "$trial" --output "$output" &&
+    check_route --live "$output" --output "$output/clearance.json"
+}
+
+if [[ $mode == --check-auto ]]; then
+  check_route --output "runs/manipulation/trial$trial-auto-preflight-$(date +%s%N)/clearance.json"
+  exit
+fi
+if [[ $mode == --preflight-live ]]; then
+  preflight "runs/robot-calibration/trial$trial-passive-$(date +%s%N)"
+  exit
+fi
+
+if [[ ! -t 0 || ! -t 1 ]]; then
+  printf 'Recording requires a local interactive terminal for confirmation and recovery.\n' >&2
+  exit 2
+fi
+if [[ $mode == --check-elbow-hold ]]; then
+  [[ $trial == 1 ]] || usage
+  output="runs/robot-calibration/trial1-elbow-hold-$(date +%s%N)"
+  printf 'Hold check logs will be saved in %s\n' "$output"
+  exec scripts/jog-arm --backend lerobot --record-transfer-trial "$sheet" 1 --console-transfer \
+    --check-elbow-hold "${hardware[@]}" --output "$output"
+fi
+if [[ $mode == --check-wrist ]]; then
+  [[ $trial == 1 ]] || usage
+  output="runs/robot-calibration/trial1-wrist-check-$(date +%s%N)"
+  printf 'Wrist check logs will be saved in %s\n' "$output"
+  exec scripts/jog-arm --backend lerobot --record-transfer-trial "$sheet" 1 --console-transfer \
+    --check-wrist "${hardware[@]}" --output "$output"
+fi
+if [[ $mode == --record ]]; then
+  exec scripts/jog-arm --backend lerobot --record-transfer-trial "$sheet" "$trial" "${hardware[@]}" \
+    --output "runs/robot-calibration/supervised-transfer-$trial-$(date +%s%N)"
+fi
+
+read_key() {
+  local ready
+  while IFS= read -r -s -n 1 -t 0.01 ready; do :; done
+  printf '\n%s\n' "$1"
+  IFS= read -r -s -n 1 ready || exit 0
+  key=${ready,,}
+}
+
+campaign="runs/robot-calibration/supervised-transfers-$(date +%s%N)"
+if $game_demo; then
+  campaign="runs/robot-calibration/supervised-game-demo-$(date +%s%N)"
+  mkdir -p -- "$campaign"
+  sheet="$campaign/moves.csv"
+  demo_setup_flags=()
+  if $compact_start; then
+    demo_setup_flags+=(--compact-start)
+  fi
+  "${CHESS_SIM_PYTHON:-.venv-control/bin/python}" -m manipulation.game_demo --sheet "$sheet" "${demo_setup_flags[@]}"
+  last=$(( $(wc -l < "$sheet") - 1 ))
+  printf 'move,completed_by\n' > "$campaign/move-results.csv"
+fi
+printf 'Trial outputs will be saved in %s\n' "$campaign"
+while (( trial <= last )); do
+  scripts/jog-arm --preview-transfer-trial "$sheet" "$trial"
+  attempt="$campaign/trial-$trial-$(date +%s%N)"
+  preflight_flags=()
+  if $game_demo; then
+    preflight_flags+=(--capture-automatic-preflight)
+    if $compact_start && (( trial == 1 )); then
+      preflight_flags+=(--compact-start)
+    fi
+    key=''
+  else
+    while true; do
+      read_key 'Set up this trial with the arm supported and gripper empty. Enter registers and checks feasibility. S stops.'
+      case $key in
+        '') break ;;
+        s) exit 0 ;;
+      esac
+    done
+    mkdir -p -- "$attempt"
+    if ! preflight "$attempt/preflight"; then
+      printf 'Preflight did not complete. Resolve the error above. The jogger still requires fresh registration before it can energize.\n'
+    fi
+    automatic_ready=false
+    if [[ -f $attempt/preflight/clearance.json ]] &&
+       "${CALIBRATION_PYTHON:-.venv-robot-calibration/bin/python}" -c \
+         'import json,sys; r=json.load(open(sys.argv[1])); sys.exit(not (r["simulation_passed"] is True and r["automatic_start_ready"] is True))' \
+         "$attempt/preflight/clearance.json"; then
+      automatic_ready=true
+    fi
+    prompt='J opens the guarded jogger. R repeats registration and feasibility. S stops.'
+    if $automatic_ready; then
+      prompt="Enter selects supervised automatic phases. $prompt"
+    fi
+    while true; do
+      read_key "$prompt"
+      case $key in
+        '') if $automatic_ready; then break; fi ;;
+        j) break ;;
+        r) continue 2 ;;
+        s) exit 0 ;;
+      esac
+    done
+  fi
+  outcome=0
+  completed_by=automatic
+  jog_args=(--backend lerobot --record-transfer-trial "$sheet" "$trial" --console-transfer "${hardware[@]}")
+  if [[ -z $key ]]; then
+    scripts/jog-arm "${jog_args[@]}" --automatic-transfer "$attempt/preflight" "${preflight_flags[@]}" \
+      --output "$attempt/automatic" || outcome=$?
+    if [[ -f $attempt/automatic/completed-by-jogger ]]; then
+      completed_by=jogger
+    fi
+    if (( outcome != 0 && outcome != 3 )); then
+      while true; do
+        read_key 'Automatic trial stopped. Restore the intended setup. J opens the guarded jogger, R reruns preflight, S stops.'
+        case $key in
+          j) break ;;
+          r) continue 2 ;;
+          s) exit 0 ;;
+        esac
+      done
+    fi
+  fi
+  if [[ $key == j ]]; then
+    completed_by=jogger
+    outcome=0
+    scripts/jog-arm "${jog_args[@]}" --output "$attempt/manual" || outcome=$?
+  fi
+  if $game_demo && (( outcome == 3 )); then
+    exit 0
+  fi
+  if (( outcome == 0 )); then
+    if $game_demo; then
+      date -Is > "$attempt/completed.txt"
+      printf '%s,%s\n' "$trial" "$completed_by" >> "$campaign/move-results.csv"
+      (( trial += 1 ))
+      continue
+    fi
+    while true; do
+      read_key 'Recording and recovery complete. Enter accepts the trial. R repeats it. S stops.'
+      case $key in
+        '')
+          date -Is > "$attempt/accepted.txt"
+          (( trial += 1 ))
+          break ;;
+        r) break ;;
+        s) exit 0 ;;
+      esac
+    done
+  else
+    while true; do
+      read_key 'Trial left incomplete. R restarts this trial with fresh registration. S stops.'
+      case $key in
+        r) break ;;
+        s) exit 0 ;;
+      esac
+    done
+  fi
+done
+printf 'Selected trials finished. Recordings are in %s\n' "$campaign"
+if $game_demo; then printf 'Game move results are in %s/move-results.csv\n' "$campaign"; fi

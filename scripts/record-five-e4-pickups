@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")/.."
+batch="runs/robot-calibration/manual-e4-five-$(date +%s%N)"
+mkdir -p runs/robot-calibration
+mkdir "$batch"
+printf 'trial\tsplit\tdirectory\n' > "$batch/trials.tsv"
+for trial in 1 2 3 4 5; do
+    split=train
+    if [[ "$trial" == 5 ]]; then split=held-out; fi
+    dir="$batch/trial-$trial"
+    printf '%s\t%s\t%s\n' "$trial" "$split" "$dir" >> "$batch/trials.tsv"
+done
+echo "Batch directory: $batch"
+while IFS=$'\t' read -r trial split dir; do
+    [[ "$trial" == trial ]] && continue
+    printf '\nTrial %s/5 (%s). Reset the knight flat on e4 and align the pads.\n' "$trial" "$split"
+    read -r -p 'Enter when ready to launch, or Q to end the batch: ' choice </dev/tty
+    [[ -z "$choice" ]] || exit 0
+    ./scripts/jog-arm --backend lerobot --record-e4-pickup "$@" --output "$dir" </dev/tty
+done < "$batch/trials.tsv"
+echo "Five recorder sessions finished. Recordings and split assignments: $batch"

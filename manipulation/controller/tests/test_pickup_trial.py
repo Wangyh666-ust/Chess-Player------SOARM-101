@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 from robot_calibration.collection import collect_robot_calibration as collector
-from robot_calibration.collection.pickup_trial import PHASES, VideoRecorder, load_pickup
+from manipulation.controller.pickup_trial import PHASES, VideoRecorder, load_pickup
 from robot_calibration.collection.annotate_separation import annotate
 
 
