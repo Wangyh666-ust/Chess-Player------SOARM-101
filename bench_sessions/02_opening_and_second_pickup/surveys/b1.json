@@ -1,0 +1,29 @@
+{
+  "move": "b1c3",
+  "posture": "normal",
+  "ruler_edge_mm": null,
+  "poses_mm_deg": {
+    "b1": [
+      null,
+      null,
+      null
+    ],
+    "a1": [
+      null,
+      null,
+      null
+    ],
+    "c1": [
+      null,
+      null,
+      null
+    ],
+    "b2": [
+      null,
+      null,
+      null
+    ]
+  },
+  "remaining_poses_verified": false,
+  "evidence": []
+}

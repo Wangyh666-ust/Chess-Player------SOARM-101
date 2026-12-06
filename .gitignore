@@ -20,6 +20,28 @@ vision_eval/dubrovnik_finetune/
 runs/
 *.cache
 
+# Local installs, connection settings and bench evidence
+/.local-blender/
+/.local-recognition/
+/training-desktop.ssh
+/output/
+/d4-crosshair-94pct.pdf
+/assets/chess_board_pictures/
+/assets/chess_pieces_pictures/
+/assets/chess/board/model.blend
+/assets/chess/board/model.blend1
+/assets/chess/board/preview.png
+/assets/chess/board/validation.json
+/datasets/synthetic/*_preview/
+/vision_eval/photo_synthetic/pilots/*/results/
+/final_demo/preview/
+/final_demo/*/replay.mp4
+/final_demo/*/edit.json
+/final_demo/*/frames.jsonl
+*.safetensors
+*.pt
+*.pth
+
 # Machine/editor files
 .DS_Store
 Thumbs.db

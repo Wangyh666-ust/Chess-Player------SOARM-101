@@ -1,0 +1,4 @@
+{
+  "clearance_margin_m": 0.005,
+  "basis": "User-reported finger-level comparison including rotation: about 3 mm between means, 4.7 mm largest saved-sample difference. 5 mm is an initial planning assumption, not a guaranteed robot-wide error bound."
+}

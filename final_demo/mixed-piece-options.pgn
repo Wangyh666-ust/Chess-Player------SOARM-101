@@ -1,0 +1,35 @@
+[Event "Queen sacrifice and back-rank mate"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "1"]
+[White "SO-101 candidate"]
+[Black "Operator"]
+[Result "1-0"]
+[FEN "r5k1/pb2Q1pp/8/8/8/3B4/Pq4PP/4R1K1 w - - 0 1"]
+[SetUp "1"]
+
+1. Bc4+ Bd5 2. Bxd5+ Kh8 3. Qe8+ Rxe8 4. Rxe8# 1-0
+
+[Event "Capture-free king hunt"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "2"]
+[White "SO-101 candidate"]
+[Black "Operator"]
+[Result "1-0"]
+[FEN "2Q5/q3p3/5pk1/1p2r3/3P1B2/2P1P3/P1K4R/8 w - - 0 1"]
+[SetUp "1"]
+
+1. Qg8+ Kf5 2. Rh5+ Ke4 3. Qg2# 1-0
+
+[Event "Rook rescue and knight mate"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "3"]
+[White "SO-101 candidate"]
+[Black "Operator"]
+[Result "1-0"]
+[FEN "7k/7p/p1N4P/8/8/6R1/1P1P4/K5r1 w - - 0 1"]
+[SetUp "1"]
+
+1. Rxg1 a5 2. Ne5 a4 3. Nf7# 1-0

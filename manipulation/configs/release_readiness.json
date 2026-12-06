@@ -1,0 +1,11 @@
+{
+  "xy_m": 0.003,
+  "height_m": 0.002,
+  "tilt_deg": 10.0,
+  "stability_m": 0.004,
+  "duration_s": 0.2,
+  "samples": 3,
+  "max_age_s": 0.2,
+  "min_confidence": 0.8,
+  "timeout_s": 3.0
+}

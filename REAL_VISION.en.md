@@ -2,6 +2,8 @@
 
 **Language / 语言:** [<kbd> ← 简体中文 </kbd>](REAL_VISION.md) · [<kbd> English </kbd>](REAL_VISION.en.md)
 
+Deployment and evaluation statements in this report describe the setup on October 23, 2026. For the current installation instructions, see the [recognition guide](recognition/README.md).
+
 Updated: 2026-10-23. This report concerns the physical pieces, black-and-white board with coordinate markings, and fixed dual-camera setup shown below.
 
 **The live preview pipeline now displays piece classes, bounding boxes, and square coordinates. Fine-tuning on real photographs has produced a high preliminary detection match rate for this particular chess set.** On Camera 2 images from two held-out positions, the latest model improved correct class-and-box matches from **46/56 (82.1%) to 53/56 (94.6%)**.
@@ -102,7 +104,7 @@ Original ChessReD2K YOLOv8m
 
 R2 excluded groups 2, 6, and 11 because of annotation uncertainty at that time, leaving only five new primary-camera images in training. R3 includes all 28 groups across the 23/3/2 split, with **23 primary-camera training images**.
 
-There was also **one Dubrovnik synthetic-data fine-tune** on 2026-10-07: 15 epochs, approximately 23.1 minutes. It concerns a different chess set and data domain and **is not an ancestor of the real-image checkpoint lineage above**. On 456 synthetic test images, correct color-and-type predictions at occupied squares improved from 60.32% to 99.85%, and entirely correct boards from 0/456 to 442/456. These figures do not substitute for real-image performance. See the [original experiment](EXPERIMENT.md) and [original training curve](artifacts/dubrovnik-v1/training_curve.png). Within this reporting scope, there is one synthetic training run and three real-image fine-tunes.
+There was also **one Dubrovnik synthetic-data fine-tune** on 2026-10-07: 15 epochs, approximately 23.1 minutes. It concerns a different chess set and data domain and **is not an ancestor of the real-image checkpoint lineage above**. On 456 synthetic test images, correct color-and-type predictions at occupied squares improved from 60.32% to 99.85%, and entirely correct boards from 0/456 to 442/456. These figures do not substitute for real-image performance. See the [original experiment](https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/blob/da1ab5d9faebd56a6578f3ff990594cf92f5bf17/EXPERIMENT.md) and [original training curve](https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/blob/da1ab5d9faebd56a6578f3ff990594cf92f5bf17/artifacts/dubrovnik-v1/training_curve.png). Within this reporting scope, there is one synthetic training run and three real-image fine-tunes.
 
 ### Real-image training settings
 
@@ -213,7 +215,7 @@ The same GPT conducted the analysis and a separate raw-record review, with `inde
 
 ## 8. Published artifacts and traceability
 
-This branch includes documentation, raw loss CSVs, summary metrics, split hashes, model fingerprints, actual prediction images, and the setup photograph. The full private acquisition directory, host connection settings, credentials, and this round's checkpoint binary are not bundled. The repository's existing `models/dubrovnik-yolov8m-v1.pt` remains the earlier synthetic model; **it is not the R3 real-image model**.
+This branch includes documentation, raw loss CSVs, summary metrics, split hashes, model fingerprints, actual prediction images, and the setup photograph. The full private acquisition directory, host connection settings, credentials, and this round's checkpoint binary are not bundled. The [October 7 Dubrovnik checkpoint](https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/blob/da1ab5d9faebd56a6578f3ff990594cf92f5bf17/models/dubrovnik-yolov8m-v1.pt) belongs to the earlier synthetic experiment.
 
 Latest candidate `best.pt` SHA-256:
 
