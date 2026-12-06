@@ -26,6 +26,7 @@ python3 -m robot_calibration.collection.collect_robot_calibration \
 | Directory | Entry point and responsibility |
 | --- | --- |
 | [recognition](recognition/README.md) | `vision_eval/aruco_live_service_v10.py` combines fixed and wrist camera detections on a marker-registered grid. The game consumes five consecutive two-second votes with labels for all 64 squares. A bilingual preview can review the same service. |
+| [Synthetic dataset generator](vision_eval/photo_synthetic/README.md) | Stockfish generates legal positions. Blender renders paired fixed and wrist camera views with YOLO labels and checks their lighting and annotations. |
 | [gameplay](gameplay/README.md) | `python -m gameplay.chess_game` matches labels to a python-chess board, sends supported legal roots to a Stockfish UCI executable and passes the selected move and occupied squares to the controller. Use a full FEN when resuming a game. |
 | [manipulation](manipulation/README.md) | `controller/pick_and_place.py` builds the trial. Registration and the phase planner screen observation, pickup, carry, placement and withdrawal. The serial owner polls feedback between turns. This package also contains offline demonstration collection, episode indexing and Action Chunking Transformer (ACT) training and rollout. |
 | [robot_calibration](robot_calibration/README.md) and [scripts](scripts) | Collect joint and camera measurements, fit the board and fingertip frames, and check a rig before motion. The jogger and measurement scripts launch the package entry points. |

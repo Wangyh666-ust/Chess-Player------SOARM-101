@@ -8,3 +8,9 @@ The `simulation/runtime` snapshot includes the project's current robot URDF/STL 
 - Runtime dependencies: PyBullet, NumPy, SciPy and python-chess/chess. Their own licenses apply. The supplied control entrypoint does not require OMPL or vision dependencies.
 
 The 3 g piece masses, approximate inertia, contact envelope and friction values are simulation assumptions rather than measured physical material specifications. See the English handoff before using these assets to infer real-arm behaviour.
+
+## Synthetic chess dataset
+
+The generator uses the project's photo-reference board and six piece models from the synthetic dataset branch. The render board is in `assets/chess/render_board/`. Each asset directory includes its dimensions and authoring notes. Published camera references have a [provenance record](vision_eval/photo_synthetic/references/source.json).
+
+Legal self-play uses python-chess and optionally Stockfish. Install Blender and the Stockfish engine separately. The original Stockfish 19 installation retained its source and GPL license alongside the executable. [Generator setup](vision_eval/photo_synthetic/README.md#local-runtime-installation) · [Stockfish downloads](https://stockfishchess.org/download/)

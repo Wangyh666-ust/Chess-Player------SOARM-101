@@ -1,0 +1,8 @@
+{
+  "branch": "origin/codex/real-chess-vision-20261023",
+  "commit": "c67d8e046aac12f4d70d35c75ac663102be264bb",
+  "note": "Published setup/live-camera illustrations; full raw fine-tuning photographs are not tracked in this branch.",
+  "last_remote_check": "2026-11-05",
+  "published_provenance": "artifacts/real-vision-20261023/asset-provenance.json",
+  "archived_local_manifest": "codex_branch/manifest.json"
+}

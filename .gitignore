@@ -32,7 +32,7 @@ runs/
 /assets/chess/board/model.blend1
 /assets/chess/board/preview.png
 /assets/chess/board/validation.json
-/datasets/synthetic/*_preview/
+/datasets/synthetic/
 /vision_eval/photo_synthetic/pilots/*/results/
 /final_demo/preview/
 /final_demo/*/replay.mp4
