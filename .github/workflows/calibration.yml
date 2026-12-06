@@ -5,9 +5,12 @@ on:
     paths: &calibration_paths
       - '.github/workflows/calibration.yml'
       - 'robot_calibration/**'
-      - 'manipulation/calibration.py'
-      - 'manipulation/observations.py'
-      - 'manipulation/tests/test_calibration.py'
+      - 'gameplay/**'
+      - 'manipulation/**'
+      - 'recognition/**'
+      - 'bench_sessions/**'
+      - 'final_demo/**'
+      - 'docs/experiment4/**'
       - 'simulation/runtime/reachability_eval/**'
   pull_request:
     paths: *calibration_paths
@@ -26,11 +29,13 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install offline test dependencies
-        run: >-
-          python -m pip install numpy==2.2.6
-          opencv-python-headless==4.13.0.92
-          -r robot_calibration/requirements-controller.txt
+        run: python -m pip install -r robot_calibration/requirements-offline.txt
       - name: Run calibration tests
         run: |
           python -m unittest discover -s robot_calibration/tests -v
+          python -m unittest discover -s manipulation/controller/tests -v
+          python -m unittest discover -s gameplay/tests -v
           python -m unittest discover -s manipulation/tests -p test_calibration.py -v
+          python -m unittest discover -s recognition/vision_eval -p test_camera_reconnect.py -v
+          python -m unittest bench_sessions.01_reference_and_demo.test_operator_demo bench_sessions.02_opening_and_second_pickup.test_workflow -v
+          python -m unittest discover -s final_demo -v
