@@ -21,7 +21,7 @@ Start with joint calibration and a read-only recording, then measure the respons
 - `AGENTS.md`: instructions for an agent assisting with installation, tests and supervised hardware collection.
 - `configs/physical_measurements.json`: the user's measurements of 11 November 2026, in grams and millimetres. Grid units are confirmed as centimetres and converted to millimetres. Unknown force values remain `null`. Nothing is automatically applied to Blender or PyBullet.
 - `collection/collect_robot_calibration.py`: passive recording (`read`), a small relative joint sweep (`joint_response`), and taught trajectory replay (`pickup`). Defaults to a mock backend that never opens a serial port.
-- `collection/pickup_trial.py`: validates/interpolates taught pickups and records camera video in a separate thread.
+- `../manipulation/controller/pickup_trial.py`: validates/interpolates taught pickups and records camera video in a separate thread.
 - `configs/pickup.example.json`: intentionally blank, non-executable waypoint template; fill measured local poses.
 - `collection/annotate_separation.py`: exports numbered video frames and saves a human-reviewed separation interval.
 - `configs/limits.example.json`: blank template for a verified local motion envelope. It intentionally cannot enable hardware motion until every interval is filled.

@@ -94,4 +94,6 @@ Check `GET /status` on the recognition service from the preview computer to veri
 - `vision_eval/board_confirmation/five_window_vote.py` tallies the final board.
 - `vision_eval/local_preview_with_review.py` and `vision_eval/preview_language*.py` serve and localize the bilingual preview.
 
+The service entry point imports the HTTP application from `data_collection_preview_v15.py` and its page template from `data_collection_preview_v17.py`. The bridge also reads the template by filename. Keep both paths when changing the preview. The arm recorder consumes native JPEGs from `/arm-frame/0.jpg` (wrist) and `/arm-frame/1.jpg` (fixed), including the frame sequence and capture age. The game consumes the confirmed square labels. In the [offline test environment](../robot_calibration/README.md#offline-tests), run `python -m unittest discover -s recognition/vision_eval -p test_camera_reconnect.py -v` from the repository root to exercise the capture thread with simulated reconnects.
+
 The detector uses [Ultralytics YOLO](https://github.com/ultralytics/ultralytics). Board markers and image geometry use [OpenCV ArUco](https://docs.opencv.org/4.x/d5/dae/tutorial_aruco_detection.html).
