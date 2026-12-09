@@ -3,69 +3,219 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SO-ARM101 Chess Player — Simulation Control Handoff</title>
-<meta name="description" content="Current SO-ARM101 PyBullet control: English handoff, portable setup, scanned piece models, verified results and known parameter limits.">
+<title>SO-ARM101 Chess Player — Dual-View Recognition, ACT Manipulation &amp; Simulation</title>
+<meta name="description" content="Dual-view chessboard state recognition, Stockfish move selection, supervised ACT manipulation policies, and PyBullet simulation for an SO-ARM101 chess-playing robot.">
 <link rel="stylesheet" href="assets/style.css">
+<style>
+.cta-row{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 18px}
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:9px 16px;border-radius:6px;text-decoration:none;
+  font-size:.92rem;font-weight:600;border:1px solid var(--line);
+  background:var(--cream-panel);color:var(--navy);transition:border-color .15s,background .15s;
+}
+.btn:hover{border-color:var(--teal);color:var(--teal)}
+.btn-primary{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn-primary:hover{background:#0c7369;border-color:#0c7369;color:#fff}
+.authors{font-size:.95rem;color:var(--navy-soft);margin:0 0 14px}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;margin:18px 0}
+.card{
+  background:var(--cream-panel);border:1px solid var(--line);border-radius:8px;
+  padding:18px;display:flex;flex-direction:column;gap:10px;
+}
+.card img{width:100%;height:auto;display:block;border-radius:6px;border:1px solid var(--line)}
+.card p{margin:0;color:var(--navy-soft);font-size:.92rem}
+.card-links{display:flex;flex-wrap:wrap;gap:10px 14px;font-size:.9rem;margin-top:auto;padding-top:4px}
+.card-links a,.inline-links a{color:var(--teal);text-decoration:none;font-weight:600}
+.card-links a:hover,.inline-links a:hover{text-decoration:underline}
+.stage-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:18px 0}
+.stage-num{
+  display:inline-block;font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--teal);background:var(--teal-soft);border-radius:4px;padding:2px 8px;width:fit-content;
+}
+.hero-video{display:block;width:100%;max-width:100%;height:auto;background:#101820;border:1px solid var(--line);border-radius:6px}
+.inline-links{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;font-size:.92rem}
+@media (max-width:760px){.panels{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 <header class="site-header"><div class="wrap header-inner">
   <span class="brand-mark">SO-ARM101 / CHESS PLAYER</span>
-  <span class="badge">Simulation handoff · 10 Nov 2026</span>
+  <span class="badge">Final Project Release · Dec 2026</span>
 </div></header>
+
 <main class="wrap">
   <section class="intro">
-    <h1>Take over the virtual arm.</h1>
-    <p class="lead">An English developer handoff for the current PyBullet control workflow:
-      set up the environment, load the current scanned pieces, understand each control phase,
-      and continue from the recorded results and known limits.</p>
-    <p class="scope-strip">Simulation first &middot; Native contact &middot; Known simulator state</p>
+    <h1>Dual-View Chessboard Recognition and Manipulation for SO-ARM101</h1>
+    <p class="authors">Yuheng Wang, YiQi Lou, and Enzo Dos Anjos</p>
+    <p class="lead">An SO-ARM101 follower plays White against a human player. A fixed camera and a wrist-mounted camera estimate the board state over five voting windows, Stockfish selects a legal move, and a supervised controller plans and executes the transfer with piece-specific Action Chunking Transformer (ACT) policies before verifying the resulting board.</p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="dual-view-chessboard-state-recognition-and-manipulation-for-an-so-arm101-robot.pdf">Read Project Paper (PDF)</a>
+      <a class="btn" href="#physical-demos">Watch Physical Demos</a>
+      <a class="btn" href="#architecture">Pipeline &amp; Downloads</a>
+      <a class="btn" href="#vision">Dual-View Vision</a>
+      <a class="btn" href="#successful-game">Simulation Replay</a>
+      <a class="btn" href="https://github.com/Wangyh666-ust/Chess-Player------SOARM-101">GitHub Repository</a>
+    </div>
+    <p class="scope-strip">Physical bench &amp; PyBullet simulation &middot; Dual-camera ArUco + YOLOv8m &middot; Stockfish UCI &middot; Supervised ACT policies</p>
   </section>
+
+  <section class="section" id="physical-demos" aria-labelledby="physical-demos-title">
+    <h2 id="physical-demos-title">Physical Robot Demo Videos</h2>
+    <p class="note">Recorded on the physical SO-ARM101 bench. In the completed December 5 powered knight session (<strong>1. Nxd4 Qb5+ 2. Nxb5</strong>), the arm picked the white knight from c6, placed it on d4, picked it up again from d4 and released it upright on b5 while the operator played Black, removed captured pieces, and confirmed boards.</p>
+    <div class="card-grid">
+      <article class="card">
+        <h3>The Chess Robot — Physical Overview (1:26)</h3>
+        <video class="hero-video" controls playsinline preload="metadata"
+          poster="assets/demo-overview-poster.jpg"
+          aria-label="The Chess Robot physical demo overview, 1 minute 26 seconds">
+          <source src="assets/the-chess-robot-short.mp4" type="video/mp4">
+          <a href="assets/the-chess-robot-short.mp4">Download the 1080p MP4</a>.
+        </video>
+        <p>Concise overview of dual-camera board localization, inverse-kinematics pose verification from live joint encoders, and physical chess piece manipulation on SO-ARM101.</p>
+        <div class="card-links">
+          <a href="assets/the-chess-robot-short.mp4" download>Download 1080p MP4 (24.8 MB)</a>
+          <a href="https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/releases/tag/chess-robot-demos-v1">Release page</a>
+        </div>
+      </article>
+      <article class="card">
+        <h3>Transfer Study — Rook &amp; Knight Transfers (3:20)</h3>
+        <a href="https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/releases/download/chess-robot-demos-v1/the-chess-robot-transfer-study.mp4">
+          <img src="assets/demo-transfer-study-poster.jpg" alt="Transfer Study showing SO-ARM101 physical rook carry alongside PyBullet encoder-pose clearance check">
+        </a>
+        <p>Extended technical study following the physical rook and knight transfers from pickup through PyBullet clearance screening, carry, lowering, height-aware/supervised release, and withdrawal.</p>
+        <div class="card-links">
+          <a href="https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/releases/download/chess-robot-demos-v1/the-chess-robot-transfer-study.mp4">Download 1080p MP4 (73.1 MB)</a>
+          <a href="https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/blob/main/final_demo/KNIGHT_ROOK.md">Knight &amp; rook script</a>
+          <a href="https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/blob/main/final_demo/G4_G8_CARRY_REPLAY.md">g4&ndash;g8 carry report</a>
+        </div>
+      </article>
+    </div>
+    <p class="note"><strong>Scope note:</strong> Physical gameplay is operator-supervised. The human opponent removes captured Black pieces before the arm approaches, and operator confirmation gates opening for the queen, bishop, king and pawn (with height-aware ACT placement for the knight and operator-supported ACT release for the rook).</p>
+  </section>
+
+  <section class="section" id="architecture" aria-labelledby="architecture-title">
+    <h2 id="architecture-title">End-to-End Turn Pipeline &amp; Releases</h2>
+    <p class="note">Each White turn runs through four verified stages with single-process serial ownership and pre-motion route screening.</p>
+    <div class="stage-grid">
+      <article class="card">
+        <span class="stage-num">Stage 1 · Perception</span>
+        <h3>Dual-Camera 5-Window Voting</h3>
+        <p>Combines five consecutive two-second votes from the fixed (C2) and wrist (C1) cameras on an ArUco-registered grid to produce a board state.</p>
+        <div class="card-links">
+          <a href="https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/blob/main/recognition/README.md">recognition/</a>
+        </div>
+      </article>
+      <article class="card">
+        <span class="stage-num">Stage 2 · Planning</span>
+        <h3>Stockfish &amp; Route Screening</h3>
+        <p>Stockfish selects a supported legal White move over UCI; the controller reads all six joint encoders and checks clearance past other pieces against the calibrated board and base.</p>
+        <div class="card-links">
+          <a href="https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/blob/main/gameplay/README.md">gameplay/</a>
+          <a href="https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/blob/main/robot_calibration/README.md">robot_calibration/</a>
+        </div>
+      </article>
+      <article class="card">
+        <span class="stage-num">Stage 3 · Manipulation</span>
+        <h3>Supervised Transfer &amp; ACT Policies</h3>
+        <p>At contact, piece-specific ACT policies consume dual-camera frames and joint encoders. The knight pairs pickup and placement policies with a height-aware release head; the other five pieces use supervised jaw policies.</p>
+        <div class="card-links">
+          <a href="https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/blob/main/manipulation/README.md">manipulation/</a>
+          <a href="https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/blob/main/bench_sessions/01_reference_and_demo/README.md#two-captures-on-the-bench">Dec 5 demo</a>
+        </div>
+      </article>
+      <article class="card">
+        <span class="stage-num">Stage 4 · Verification</span>
+        <h3>Observation Return &amp; Board Check</h3>
+        <p>After release and withdrawal, the arm returns to its registered observation pose so the game can confirm the resulting board position before recording the move and waiting for Black.</p>
+        <div class="card-links">
+          <a href="https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/blob/main/final_demo/README.md">final_demo/</a>
+          <a href="https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/blob/main/bench_sessions/README.md">bench_sessions/</a>
+        </div>
+      </article>
+    </div>
+
+    <div class="metric-grid">
+      <article class="metric">
+        <div class="metric-label">Vision Detector Package</div>
+        <div class="metric-value">YOLOv8m Seed 0</div>
+        <div class="metric-sub">46.2 MB verified ZIP &middot; <a href="assets/soarm101_chess_vision_best.zip" download>Direct download</a> &middot; <a href="https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/blob/main/recognition/MODEL.md">Model card</a></div>
+      </article>
+      <article class="metric">
+        <div class="metric-label">ACT Policy Exports</div>
+        <div class="metric-value">8 Policies + Head</div>
+        <div class="metric-sub">6 pickup, 2 placement, knight release head &middot; <a href="https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/releases/tag/act-policies-v1">act-policies-v1</a></div>
+      </article>
+      <article class="metric">
+        <div class="metric-label">Manual Pickup Dataset</div>
+        <div class="metric-value">23 Bench Trials</div>
+        <div class="metric-sub">Dual cameras, joint telemetry &amp; lift labels &middot; <a href="https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/releases/tag/chessarm-recordings-2026-11-12">Nov 12 recordings</a></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="section" id="vision" aria-labelledby="vision-title">
+    <h2 id="vision-title">Dual-View Chessboard State Recognition</h2>
+    <p class="note">Both the fixed overhead camera (<strong>C2</strong>) and wrist camera (<strong>C1</strong>) run the same real-adapted 12-class YOLOv8m detector (<code class="code">real_adapt_seed0.pt</code> / <code class="code">best.pt</code>): initialized from COCO, pretrained on <strong>2,000 paired Blender views</strong> (1,000 legal Stockfish layouts across 129 games), and fine-tuned on <strong>68 paired real positions</strong> (40 train / 12 val / 16 test, 960 px inputs, first 10 modules frozen, epoch 13). Per-square detections are fused with quality-weighted 7:3 (C2:C1) temporal voting, a fixed local confidence patch for strong C1 disagreements, and an optional Qwen review UI.</p>
+    <div class="card-grid">
+      <article class="card">
+        <h3>Physical Dual-Camera Bench</h3>
+        <img src="assets/real-vision-20261023/environment.jpg" alt="Physical SO-ARM101 chessboard bench with fixed and wrist cameras">
+        <p>Fixed C2 camera and wrist-mounted C1 camera observing the ArUco-registered physical board for real-time 64-square piece classification.</p>
+      </article>
+      <article class="card">
+        <h3>Live Grid Registration &amp; Detections</h3>
+        <img src="assets/real-vision-20261023/live-camera2-grid.jpg" alt="Live camera 2 chessboard grid registration and YOLO piece detections">
+        <p>Online grid registration maps per-piece detections onto board squares and serves bilingual board confirmation with unresolved-square flags.</p>
+      </article>
+    </div>
+    <div class="inline-links">
+      <a href="https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/blob/main/recognition/MODEL.md">Deployed detector card &amp; CPU check</a>
+      <a href="https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/blob/main/vision_eval/photo_synthetic/README.md">Blender synthetic generator</a>
+      <a href="https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/blob/main/REAL_VISION.en.md">October real-camera report (EN)</a>
+      <a href="https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/blob/main/REAL_VISION.md">实拍识别报告 (中文)</a>
+    </div>
+  </section>
+
   <section class="section" id="successful-game" aria-labelledby="successful-game-title">
-    <h2 id="successful-game-title">Watch a complete 10-step simulation</h2>
-    <p class="note"><strong>Game 2 · seed 202 · 10/10 piece moves completed.</strong>
-      This is the current scanned-piece environment and native-contact controller.</p>
+    <h2 id="successful-game-title">PyBullet Simulation Baseline — 10-Step Replay</h2>
+    <p class="note"><strong>Game 2 &middot; seed 202 &middot; 10/10 piece moves completed.</strong> Frozen PyBullet baseline with scanned piece geometry, 25.223 mm squares, native-contact holding with natural rotation, measured-grasp path rebuilding, support feedback before opening, settled release, and independently checked withdrawal/home.</p>
     <video class="simulation-video" style="max-width:1100px" controls playsinline preload="metadata"
       poster="assets/current-success-seed202-20261110.jpg"
       aria-label="Current SO-ARM101 ten-step simulation, accelerated recorded replay">
       <source src="assets/current-success-seed202-20261110.mp4" type="video/mp4">
       <a href="assets/current-success-seed202-20261110.mp4">Download the MP4</a>.
     </video>
-    <p class="note">Approximately <strong>96 seconds, averaging 3.5× playback speed</strong>.
-      Both views show recorded arm and piece poses from the original 334.5-second simulation.
-      Grasp, transfer, supported release, settling and checked home endings are retained for all ten moves.
-      Speed varies at phase boundaries; video export adds no physics steps.</p>
+    <p class="note">Approximately <strong>96 seconds, averaging 3.5&times; playback speed</strong>. Both views show recorded arm and piece poses from the original 334.5-second simulation. Grasp, transfer, supported release, settling and checked home endings are retained for all ten moves. Exporting the video adds no physics steps.</p>
     <p><a href="assets/current-success-seed202-20261110.mp4" download>Download MP4</a> &middot;
       <a href="https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/blob/main/artifacts/current-success-video-20261110/README.md">Video source and verification</a></p>
   </section>
+
   <section class="section" id="current-control" aria-labelledby="current-control-title">
-    <h2 id="current-control-title">Current control baseline — November 2026</h2>
-    <p class="note">Six scanned piece types, <strong>25.223 mm squares</strong>, five arm joints
-      and one gripper joint. Holding uses native contacts with natural rotation.
-      Measured-grasp rebuilding, bounded support feedback, actual release settling and independent
-      empty-gripper withdrawal are implemented.</p>
+    <h2 id="current-control-title">Simulation Control Baseline &amp; Developer Handoff</h2>
+    <p class="note">Three ten-move PyBullet sessions evaluated the scanned-piece native-contact controller from known simulator state and frozen move lists (no API key, GPU, vision model or physical arm required).</p>
     <div class="metric-grid">
       <article class="metric"><div class="metric-label">Complete games</div><div class="metric-value">1 / 3</div><div class="metric-sub">Sessions: 0/10, 10/10, 5/10</div></article>
       <article class="metric"><div class="metric-label">Complete actions</div><div class="metric-value">15 / 30</div><div class="metric-sub">17 physical starts; 13 unattempted</div></article>
       <article class="metric"><div class="metric-label">Contact threshold</div><div class="metric-value">0.002 m</div><div class="metric-sub">Whole-operation wrapper; 240 Hz physics</div></article>
     </div>
-    <p class="note"><strong>Work remaining:</strong> queen f7→d7 settled successfully but exit planning
-      rejected approximately 0.06 mm finger overlap against a 0.05 mm tolerance. The third game stopped
-      after knight d6→f5 settled at 3.043 mm XY error, just beyond the 3 mm criterion. Both remain
-      incomplete actions. The handoff explains which limits merit review and how to preserve the baseline.</p>
+    <p class="note"><strong>Remaining baseline limits:</strong> in seed 101, queen f7&rarr;d7 settled but post-release exit planning rejected ~0.06 mm finger overlap against a 0.05 mm tolerance; in seed 303, knight d6&rarr;f5 settled at 3.043 mm XY error, just above the 3 mm criterion. Both remain recorded incomplete actions.</p>
     <p><a href="control-handoff.html"><strong>Read the English handoff</strong></a> &middot;
       <a href="control-setup.html">Install and run</a> &middot;
       <a href="assets/control-handoff-20261110-v2.zip">Download handoff ZIP</a> &middot;
       <a href="https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/tree/main/simulation">Control source and current models</a> &middot;
       <a href="https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/blob/main/artifacts/control-20261110/README.md">Evidence and portability checks</a></p>
-    <p class="note">CPU-only setup. Windows and Ubuntu/WSL static loading checks passed with zero
-      physics steps. The recorded manipulation results come from the Windows baseline and have a
-      same-GPT raw review.</p>
   </section>
 </main>
+
 <footer class="site-footer"><div class="wrap footer-inner">
-  <a href="control-handoff.html">Control handoff</a>
-  <a href="control-setup.html">Setup and run</a>
-  <a href="https://github.com/Wangyh666-ust/Chess-Player------SOARM-101">GitHub source</a>
+  <a href="dual-view-chessboard-state-recognition-and-manipulation-for-an-so-arm101-robot.pdf">Project Paper (PDF)</a>
+  <a href="https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/releases/tag/chess-robot-demos-v1">Demo Videos Release</a>
+  <a href="https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/releases/tag/act-policies-v1">ACT Policies</a>
+  <a href="assets/soarm101_chess_vision_best.zip">Vision Detector ZIP</a>
+  <a href="control-handoff.html">Simulation Handoff</a>
+  <a href="control-setup.html">Simulation Setup</a>
+  <a href="https://github.com/Wangyh666-ust/Chess-Player------SOARM-101">GitHub Source</a>
 </div></footer>
 </body>
 </html>

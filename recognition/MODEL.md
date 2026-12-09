@@ -12,7 +12,7 @@ The October R3 real-camera candidate has a separate fingerprint beginning `72997
 
 ## Obtain and identify the export
 
-Request `soarm101_chess_vision_best.zip` from the project maintainer. It contains the weights, pinned Ultralytics requirement, prediction settings, class map, score helper and a fixed-camera validation crop with reference predictions.
+Use [`docs/assets/soarm101_chess_vision_best.zip`](../docs/assets/soarm101_chess_vision_best.zip) from a full checkout or download [`soarm101_chess_vision_best.zip`](https://wangyh666-ust.github.io/Chess-Player------SOARM-101/assets/soarm101_chess_vision_best.zip) directly. It contains the weights, pinned Ultralytics requirement, prediction settings, class map, score helper and a fixed-camera validation crop with reference predictions.
 
 | File | SHA-256 |
 |---|---|
@@ -26,7 +26,7 @@ From the repository root on Linux, set `package` to the ZIP’s absolute path. V
 
 ```sh
 repo=$(pwd)
-package="$HOME/Downloads/soarm101_chess_vision_best.zip"
+package="$repo/docs/assets/soarm101_chess_vision_best.zip"
 detector_dir=$(mktemp -d)
 printf '%s  %s\n' f885a016e047a3a01d1543bba1cda94eef0c46fefbcec9886a726ef4547df990 "$package" | sha256sum -c - &&
   unzip -q "$package" -d "$detector_dir" &&

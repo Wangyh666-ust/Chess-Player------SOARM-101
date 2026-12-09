@@ -2,11 +2,16 @@
 
 An SO-ARM101 follower plays White against a human. Two cameras estimate the board, Stockfish selects a legal move, and a supervised controller plans a transfer from the measured arm pose. The operator removes captured pieces. The game checks the board after withdrawal before advancing its move history. The repository also contains a frozen PyBullet simulation that runs from known board states and recorded move lists.
 
+**[Project Showcase & Online Video](https://wangyh666-ust.github.io/Chess-Player------SOARM-101/)** · **[Paper (PDF)](docs/dual-view-chessboard-state-recognition-and-manipulation-for-an-so-arm101-robot.pdf)** · **[Demo Videos Release](https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/releases/tag/chess-robot-demos-v1)** · **[ACT Policies Release](https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/releases/tag/act-policies-v1)** · **[Vision Detector Package](https://wangyh666-ust.github.io/Chess-Player------SOARM-101/assets/soarm101_chess_vision_best.zip)**
+
 ## Paper and demo videos
 
 Read [*Dual-View Chessboard State Recognition and Manipulation for an SO-ARM101 Robot*](docs/dual-view-chessboard-state-recognition-and-manipulation-for-an-so-arm101-robot.pdf) by Yuheng Wang, YiQi Lou and Enzo Dos Anjos.
 
-Watch *The Chess Robot* (1:26) for an overview of the physical demo. *Transfer Study* (3:20) follows the rook and knight transfers in detail, from pickup through carry and placement. [Download both videos](https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/releases/tag/chess-robot-demos-v1)
+| *The Chess Robot* — Physical Overview (1:26) | *Transfer Study* — Rook & Knight Study (3:20) |
+| :---: | :---: |
+| [![The Chess Robot — physical demo overview](docs/assets/demo-overview-poster.jpg)](https://wangyh666-ust.github.io/Chess-Player------SOARM-101/#physical-demos) | [![Transfer Study — rook and knight transfers](docs/assets/demo-transfer-study-poster.jpg)](https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/releases/download/chess-robot-demos-v1/the-chess-robot-transfer-study.mp4) |
+| Dual-camera recognition, Stockfish move selection, and supervised SO-ARM101 execution.<br>[Watch online](https://wangyh666-ust.github.io/Chess-Player------SOARM-101/#physical-demos) · [Download 1080p MP4](https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/releases/download/chess-robot-demos-v1/the-chess-robot-short.mp4) | Detailed physical rook and knight transfers from pickup through carry, lowering, and placement.<br>[Download 1080p MP4](https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/releases/download/chess-robot-demos-v1/the-chess-robot-transfer-study.mp4) · [Release notes](https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/releases/tag/chess-robot-demos-v1) |
 
 ## Try it offline
 
@@ -64,4 +69,4 @@ python3 -m robot_calibration.collection.collect_robot_calibration \
 | [November 10 simulation audit](artifacts/control-20261110/README.md) · [seed-202 replay video](docs/assets/current-success-seed202-20261110.mp4) · [portable handoff ZIP](docs/assets/control-handoff-20261110-v2.zip) | Three PyBullet sessions completed 0/10, 10/10 and 5/10 actions. The included video replays the ten completed moves of seed 202. |
 | [October real-camera report](REAL_VISION.en.md) · [中文报告](REAL_VISION.md) | The live preview used R1. The held-out evaluation used the later R3 candidate. The reports include example images and training and evaluation records. |
 
-**Model downloads.** The [ACT policy release](https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/releases/tag/act-policies-v1) contains six pickup and two placement exports, the knight release head and an offline inference check. For the deployed seed-0 vision detector, request the separate package from the maintainer and follow the [model card and reference-image check](recognition/MODEL.md). Each rig also needs its own calibration and camera configuration.
+**Model downloads.** The [ACT policy release](https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/releases/tag/act-policies-v1) contains six pickup and two placement exports, the knight release head and an offline inference check. Download the deployed seed-0 vision detector package [`soarm101_chess_vision_best.zip`](https://wangyh666-ust.github.io/Chess-Player------SOARM-101/assets/soarm101_chess_vision_best.zip) (also bundled at [`docs/assets/soarm101_chess_vision_best.zip`](docs/assets/soarm101_chess_vision_best.zip)) and follow the [model card and reference-image check](recognition/MODEL.md). Each rig also needs its own calibration and camera configuration.

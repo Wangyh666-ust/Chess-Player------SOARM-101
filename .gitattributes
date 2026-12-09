@@ -12,6 +12,9 @@ artifacts/real-vision-20261023/grid-registration-audit.json -text whitespace=cr-
 *.pt binary
 *.png binary
 *.jpg binary
+*.mp4 binary
+*.zip binary
+*.pdf binary
 
 # Audited snapshots retain exact bytes, including original line endings.
 simulation/runtime/** -text
