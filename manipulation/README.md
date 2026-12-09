@@ -1,6 +1,23 @@
-# Manipulation data pipeline
+# Manipulation controller and ACT policies
 
-The [physical transfer controller](controller/pick_and_place.py) runs square-to-square moves. The [game entry point and setup](../gameplay/README.md) connect it to board recognition and Stockfish.
+The game calls [`move_trial`](controller/pick_and_place.py) with the piece, occupied squares and requested transfer. The [planner](controller/supervised_transfer_plan.py) checks observation, approach, lift, carry, lowering and withdrawal against the registered board and encoder limits. The [phase executor](controller/supervised_transfer.py) checks feedback between motor commands. [Game entry point and bench prerequisites](../gameplay/README.md)
+
+## What ACT controls
+
+| Piece and mode | Pickup | Placement and release |
+| --- | --- | --- |
+| Rank-8-facing knight | December 4 pickup policy, taught contact geometry and measured jaw feedback | The default placement policy and its paired height-aware head evaluate release as the controller lowers the knight. |
+| Rook in supervised ACT mode | Piece-specific policy requests jaw taps. The operator confirms the lift. | The operator confirms support and the R16 placement policy must authorize opening. |
+| Queen in supervised ACT mode | Piece-specific jaw policy | The default placement policy logs a prediction. The operator decides when to open. |
+| Bishop, king and pawn in supervised ACT mode | Piece-specific jaw policies, including the bishop jaw-only export | The operator confirms support and authorizes opening. |
+
+The five non-knight policies are selected by `supervised_piece_act` in the reviewed session. The controller also supports supervised transfers from measured piece profiles. See the [knight policy and release head](controller/e4_act.py), [five-piece policy selection and release checks](controller/piece_act.py), the [six-piece trial results](../bench_sessions/03_six_piece_transfers/README.md) and the [physical knight demonstration](../bench_sessions/01_reference_and_demo/README.md#two-captures-on-the-bench).
+
+## Obtain and check the policies offline
+
+Download `soarm101-act-policies-v1.zip` and `SHA256SUMS.txt` from the [ACT release](https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/releases/tag/act-policies-v1). Run `sha256sum -c SHA256SUMS.txt` in the download directory. Extract the ZIP into the root of a fresh checkout of `act-policies-v1` to restore the controller's expected relative paths. From that checkout, run `python act-release/check.py` in a Python 3.12 environment with CPU-enabled PyTorch. The checker verifies the hashes and exercises all eight exports with synthetic input. Its model card and manifest come with the archive.
+
+For the physical workflow, use the [local operator guide](../gameplay/README.md#start-a-commissioned-bench-session). To work on learning or evaluation, start with the [offline workflow](#run-the-offline-workflow) and [evaluation splits](#split-and-evaluation-rules). The dated experiments below use the original bench's local recordings and generated run directories.
 
 ## Extend a piece profile or controller phase
 
@@ -69,18 +86,18 @@ does not validate Z. This checks fixed-tip placement only; the provisional grasp
 midpoint still needs checks at its specified opening and height. No powered path
 or target is authorized by this offline procedure.
 
-This implements the imitation-learning data path, structured ACT training and
-policy-controlled simulation rollouts. It imports real recording segments, records
-simulated experts and checks physical outcomes independently. Bounded residual
-PPO is available for simulation, behind an ACT validation gate. Real-robot policy
-execution and an image-based wrist pose estimator are not implemented.
+## Simulation training and rollout
 
-Run commands from the repository root. All generated data goes under ignored
-`runs/`; the root project README and frozen simulator remain unchanged.
+The offline learning pipeline imports real recording segments, records simulated
+experts, trains structured ACT policies and scores transfers in PyBullet. Bounded
+residual PPO is available after ACT validation. The physical controller uses the
+separate [contact policies described above](#what-act-controls).
+
+Run the following simulation commands from the repository root. They write generated data under `runs/`.
 
 ## Staged planner + local ACT
 
-The current development controller assigns **approach, carry and retreat to the
+The staged simulation controller assigns **approach, carry and retreat to the
 existing collision-checked planner**, and **grasping and placement to two local
 ACT policies**. Once the place policy requests release, the supervisor holds the
 measured arm pose and finishes opening and settling before planner retreat.
@@ -697,7 +714,7 @@ update joints and timestamped wrist feedback separately. Unknown yaw stays maske
 The real wrist image estimator and hardware execution adapter still depend on
 reviewed calibration and real observations; neither is simulated by an API stub.
 
-### Current software validation
+### Recorded simulation software checks
 
 Development artifacts are under
 `runs/manipulation/software-completion-20261118/` (ignored, not source files).
@@ -716,7 +733,7 @@ The rate change was a development experiment, not an improvement claim. These
 cases are now development/validation evidence; the reserved test games remain
 untouched. Neither ACT checkpoint is ready for substantial RL or hardware.
 
-The final source suite passes **84 tests**. A zero residual exactly matched ACT
+The source suite passed **84 tests** in that evaluation. A zero residual exactly matched ACT
 commands, measured joints and physical scores over two separate 96-tick PyBullet
 runs. PPO trained, saved and reloaded in short software checks; those checks did
 not reach a complete transfer or establish an RL gain. ACT weights remained
@@ -823,8 +840,8 @@ calibration is still required for real-arm deployment.
 ## Updated measured board
 
 New board experiments use `assets/chess/board/model.blend` and its adjacent
-`dimensions.json`. These were copied from the measured-board worktree on
-18 November. `board_model.py` exports the **evaluated Blender mesh**, including
+`dimensions.json`. The repository includes the measured dimensions and builder. Generate the
+Blender file with the [measured board instructions](../assets/chess/board/README.md#editing-and-regeneration). `board_model.py` exports the **evaluated Blender mesh**, including
 the slit, raised grid, stepped frame, feet and measured markers. It removes
 studio objects, preserves metre units and creates a simple colour texture for
 PyBullet. Rendering remains diagnostic; ACT receives structured observations.
@@ -1990,8 +2007,7 @@ WSL environment, following [AMD's WSL instructions](https://rocm.docs.amd.com/pr
 Do not run the CPU installation command in that GPU environment. `--device cuda`
 uses PyTorch's GPU interface, which also names AMD ROCm devices `cuda`;
 `--device auto` uses an available GPU or CPU. Explicit `cuda` fails if unavailable.
-GPU execution is implemented but has not been verified on the remote desktop.
-The local checked environment uses torch 2.9.1+cpu.
+The recorded local check for this experiment used torch 2.9.1+cpu.
 
 Training keeps encoded data in host RAM and moves individual batches to the
 selected device. This still materializes all windows in memory; large datasets

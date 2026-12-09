@@ -7,10 +7,10 @@ Geometry, materials, shape keys and dimension controls are preserved from the or
 
 `dimensions.json` contains this piece's profile and detail parameters.
 `create.py` rebuilds this piece and saves `model.blend`; save manual edits elsewhere before regenerating.
-From the project root:
+From the project root with Blender 4.5 on your PATH:
 
 ```bash
-.local-blender/start-blender.sh --background --python assets/chess/rook/create.py
+blender --background --factory-startup --python-exit-code 1 --python assets/chess/rook/create.py
 ```
 
 The script reuses profile interpolation from `../pawn/create.py`.

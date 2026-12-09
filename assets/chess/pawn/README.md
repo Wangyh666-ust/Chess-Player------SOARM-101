@@ -28,10 +28,10 @@ its color and roughness are editable in the Shader Editor. Studio objects are
 separate from the pawn and are not part of the asset geometry.
 
 The generator creates a new scene and saves to `model.blend`; save any manual
-changes under a different filename before regenerating. From the project root:
+changes under a different filename before regenerating. From the project root with Blender 4.5 on your PATH:
 
 ```bash
-./.local-blender/start-blender.sh --background --python assets/chess/pawn/create.py
+blender --background --factory-startup --python-exit-code 1 --python assets/chess/pawn/create.py
 ```
 
 The generator checks closed topology, outward orientation, height, and its height driver.

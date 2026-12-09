@@ -2,7 +2,7 @@
 
 The final manually refined knight is in `model.blend`, scene
 **Knight — photo modeling**, object **Knight — sculpt working copy**.
-The dataset's `configs/scene.json` selects this object for both piece colours.
+The [dataset scene](../../../vision_eval/photo_synthetic/configs/scene.json) selects this object for both piece colours.
 
 The sculpt has rounded mane scallops, an inset eye and eyelid, a mouth crease,
 soft jaw relief, a broad central body recess and two rounded pedestal tiers.

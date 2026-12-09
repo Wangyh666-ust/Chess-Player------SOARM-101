@@ -4,7 +4,7 @@ Use all 32 opening pieces. Compare a normally centered g1→f3 with the staged g
 
 ## Start here offline
 
-From the repository root, use the calibration interpreter. The controller starts its usual Bullet planner subprocess for each phase. Neither offline command opens a camera, recognition connection or serial port.
+From the repository root, the unit tests run in the [offline environment](../../robot_calibration/README.md#offline-tests). The second command replays the operator’s archived R36 inputs and starts the Bullet planner for each phase. Both commands run with the devices closed.
 
 ```bash
 PY=.venv-robot-calibration/bin/python
@@ -14,7 +14,7 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 "$PY" -m "$S2.run" archive --output "runs/robot-calibration/s2-archive-$(date +%s%N)"
 ```
 
-The [verified replay](../../runs/robot-calibration/session2-opening-offline-01/summary.json) starts at the six R36 measured encoders. R36 registered **113.8 mm** from the base origin to the rank-1 playing edge. Translating its 14 fits by 40 mm along board +Y gives **153.8 mm**. The second value is a virtual registration. The R36 images depict the first installation. The known legal board supplies occupancy and the e7→e5 reply. Subsequent replay poses assume exact tracking, including the nominal 2088-tick loaded feedback. The archive runner recomputes pickup and delivery and feeds its own final withdrawal goal to the two second-turn screens. Three arm joints differed by one tick from the archived prototype endpoint. [Encoder comparison](../../runs/robot-calibration/session2-opening-offline-01/comparison.json)
+The [verified replay](#archive-1) starts at the six R36 measured encoders. R36 registered **113.8 mm** from the base origin to the rank-1 playing edge. Translating its 14 fits by 40 mm along board +Y gives **153.8 mm**. The second value is a virtual registration. The R36 images depict the first installation. The known legal board supplies occupancy and the e7→e5 reply. Subsequent replay poses assume exact tracking, including the nominal 2088-tick loaded feedback. The archive runner recomputes pickup and delivery and feeds its own final withdrawal goal to the two second-turn screens. Three arm joints differed by one tick from the archived prototype endpoint. [Encoder comparison](#archive-2)
 
 | Current-controller screen | First result |
 |---|---|
@@ -25,7 +25,7 @@ The [verified replay](../../runs/robot-calibration/session2-opening-offline-01/s
 | f3→d4 after Nf3 e5, from that withdrawal goal | Closest modeled grasp error was 4.547 mm against the 3 mm limit. |
 | Separate b1→c3 on the same board and from the same goal | Descent came within 2.932 mm of the a1 rook against the 3 mm neighbor minimum. |
 
-**Jaw comparison.** At 5 mm pad depth the archive maps 2194 ticks to 17.95 mm and 2160 ticks to 14.10 mm. With the *same refined posture* and 5/4/1 mm staging, nominal bishop/rook minima were 4.71/5.94 mm wide and 4.71/9.44 mm narrow. Contact physics measured 13.14° tilt wide and 14.79° narrow, over the 14° limit in the narrow case. The *raised* narrow posture gave 12.80° tilt and 3.59 mm visible-in-model base clearance. Physics ended after the test lift. The 11.83 and 9.00 mm openings intersected the target in descent. These comparisons do not supply a measured physical opening interval, lift or landing. [Staged trials](../../runs/manipulation/g1-staged-opening-01/RESULTS.md) · [Spacing sweep](../../runs/manipulation/board-distance-r36-01/RESULTS.md) · [Original two-turn replay](../../runs/manipulation/whole-game-replay-04/RESULTS.md)
+**Jaw comparison.** At 5 mm pad depth the archive maps 2194 ticks to 17.95 mm and 2160 ticks to 14.10 mm. With the *same refined posture* and 5/4/1 mm staging, nominal bishop/rook minima were 4.71/5.94 mm wide and 4.71/9.44 mm narrow. Contact physics measured 13.14° tilt wide and 14.79° narrow, over the 14° limit in the narrow case. The *raised* narrow posture gave 12.80° tilt and 3.59 mm visible-in-model base clearance. Physics ended after the test lift. The 11.83 and 9.00 mm openings intersected the target in descent. These comparisons do not supply a measured physical opening interval, lift or landing. [Staged trials](#archive-3) · [Spacing sweep](#archive-4) · [Original two-turn replay](#archive-5)
 
 ## Set up the board and measurement record
 
@@ -117,3 +117,13 @@ The local operator can invoke the separate powered b1 check after reviewing acce
 - Pair trials by installation, measured ruler/registered distance, occupancy, source pose, jaw endpoints/depth, grasp posture and starting encoders. Compare the first failed phase, obstacle or grasp error, actual pad contact, measured loaded jaw, lift, neighbor motion, centered landing and withdrawal. Record who moved each piece, the final observed board and any handover. Mark an invisible contact or landing unverified. A rejected preflight is a completed diagnostic with no physical pickup for that turn.
 
 The game supplies legal moves and observed pieces. The bench adds measured neighbor meshes to every phase and translates the taught contact with the actual source center. The staged candidate supplies a geometric IK target and approach orientation. The planner still evaluates the demonstrated full-piece grasp range, calibrated limits and clearance from the measured start. Release uses its usual verified opening and that opening caps withdrawal. Ordinary gameplay receives none of the fixture's pose or jaw settings. [Game](../../gameplay/chess_game.py) · [Transfer entry](../../manipulation/controller/pick_and_place.py) · [Phase planner](../../manipulation/controller/supervised_transfer_plan.py) · [Physical test cases 5 and 6](../../docs/PHYSICAL_GAME_TESTS.md)
+
+## Operator archive paths
+
+These paths are relative to the operator’s checkout.
+
+- <a id="archive-1"></a>verified replay — `runs/robot-calibration/session2-opening-offline-01/summary.json`
+- <a id="archive-2"></a>Encoder comparison — `runs/robot-calibration/session2-opening-offline-01/comparison.json`
+- <a id="archive-3"></a>Staged trials — `runs/manipulation/g1-staged-opening-01/RESULTS.md`
+- <a id="archive-4"></a>Spacing sweep — `runs/manipulation/board-distance-r36-01/RESULTS.md`
+- <a id="archive-5"></a>Original two-turn replay — `runs/manipulation/whole-game-replay-04/RESULTS.md`

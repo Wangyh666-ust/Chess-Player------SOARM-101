@@ -1,10 +1,15 @@
-# Offline bench demo recorder
+# Run the knight and rook demo
 
-The scripted game inputs include the [compact knight and rook PGN](knight-rook-compact.pgn) and [mixed-piece PGNs](mixed-piece-options.pgn). In the [offline test environment](../robot_calibration/README.md#offline-tests), run `python -m unittest discover -s final_demo -v` from the repository root to exercise the game, capture prompts and checkmate with test observations. The physical rehearsals and video exports use separately supplied closed bench recordings. Paths under `runs/` and `preview/` throughout the setup cards refer to the operator's archives.
+[`play_knight_rook.py`](play_knight_rook.py) runs the compact four-transfer line **1. Rg8 Rxa8 2. Nb5+ Ka2 3. Nc3+ Ka3 4. Rxa8#**. The arm plays White. The operator plays Black and clears the final capture. Start with the [board setup and launch instructions](KNIGHT_ROOK.md#run-the-compact-setup-on-the-arm), the [compact PGN](knight-rook-compact.pgn) and the [commissioned bench requirements](../gameplay/README.md#start-a-commissioned-bench-session).
 
-The operator's 33-second preview follows the completed c6–d4 transfer through board confirmation, then shows the later d4–b5 clamp stopping. The clone includes a separate [seed-202 simulation video](../docs/assets/current-success-seed202-20261110.mp4).
+From the repository root in the [offline test environment](../robot_calibration/README.md#offline-tests), inspect the launcher and rehearse the moves and prompts with fixture observations.
 
-The [knight and rook setup card](KNIGHT_ROOK.md) includes the four-turn queen sacrifice, the compact and populated boards, and their offline evidence. The [earlier bishop, queen and rook setup](QUEEN_SACRIFICE.md) has its own rehearsal commands and results.
+```sh
+python -m final_demo.play_knight_rook --help
+python -m unittest discover -s final_demo -v
+```
+
+The [carry replay](G4_G8_CARRY_REPLAY.md) documents a physical g4–g8 attempt. The [completed two-capture knight session](../bench_sessions/01_reference_and_demo/README.md#two-captures-on-the-bench) used a different board. For other staged lines see the [mixed-piece PGNs](mixed-piece-options.pgn) and [bishop, queen and rook setup](QUEEN_SACRIFICE.md).
 
 ## Render a future session
 
@@ -47,6 +52,8 @@ In a shared session the renderer binds each later turn's registration frame ID *
 The bench sources are [camera recording](../manipulation/controller/pickup_trial.py), [ACT inference and input selection](../manipulation/controller/e4_act.py), [phase planning, concurrent polling and height decisions](../manipulation/controller/supervised_transfer.py), [motor and event logging](../manipulation/controller/visual_controller.py), [register checks](../manipulation/controller/placement_guards.py) and [operator board confirmations](../bench_sessions/01_reference_and_demo/run.py). Reconstruction reuses the [joint calibration](../manipulation/calibration.py), [board registration](../robot_calibration/collection/start_registration.py) and [simulation kinematics](../simulation/runtime/reachability_eval/core.py).
 
 ## Fixture alignment
+
+The operator's 33-second preview uses an earlier recording. It shows c6–d4 through board confirmation and the subsequent d4–b5 clamp stopping. The paths under `runs/` and `preview/` in these cards identify local archives. The clone includes a separate [seed-202 simulation video](../docs/assets/current-success-seed202-20261110.mp4).
 
 The exported video is 1440 × 810 H.264, 400 frames at 12 fps. The verifier checked the side-camera selection across all 400 frames, the IDs and timestamps for displayed ACT results, and decoded the MP4 and original AVIs at ten decision or outcome checkpoints. At these checkpoints the largest mean absolute pixel difference for any camera tile was 2.43 on the 0–255 scale after resizing and codec loss. Host-time differences below are between the controller event and the first displayed sample in the corresponding excerpt. The local preview stores the checks in `preview/verification.json`.
 

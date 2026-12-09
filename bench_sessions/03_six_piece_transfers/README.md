@@ -2,6 +2,8 @@
 
 The experimental runner uses the shared square-transfer controller for rook, queen, bishop, king and pawn trials. Each powered attempt registers the board and arm base and screens from measured encoders. Record the first failed phase for each shape. Use the [physical test plan](../../docs/PHYSICAL_GAME_TESTS.md) for the routes and contact measurements.
 
+The knight has a separate [reference transfer and two-capture session](../01_reference_and_demo/README.md). Obtain the [model bundle and run its offline check](../../manipulation/README.md#obtain-and-check-the-policies-offline) before trying the policy replay. The recorded inputs for that replay come from the operator archive.
+
 ## Rook and queen pickup and placement
 
 Start with a single white rook or queen centered on f4 at 90° board yaw and leave e4 empty. Use a separate attempt for the reverse direction, restaging on e4 with f4 empty. The setup sheet records both directions as independent trials. The f4 start has the better archived pickup result for both pieces. [Setup sheet](rook_queen.csv) · [Bench runner](rook_queen.py)
@@ -21,7 +23,7 @@ runner=bench_sessions.03_six_piece_transfers.rook_queen
 | f4 | 12/12 | 13/15 | 2/3 and 3/3 |
 | e4 | 0/18 | 0/13 | 0/2 and 0/3 |
 
-Each cell represents a single pickup leg. The piece-specific pickup checkpoints also predicted hold at all four marked lifts. On separate rook recordings the rook candidate closed on 631/635 pre-close observations. The R16 release candidate opened on 4/6 demonstrated rook openings and 3/6 loaded holds. The earlier release model held on all 12. The queen archive has four loaded holds and four opening decisions, all used to train R16. R16 held correctly on all four holds and opened on two of four openings. The earlier release model held on all eight. Fresh queen release demonstrations are a priority. The replay checks each pickup prediction against the archived candidate output and reports both placement policies separately. A replay exit of zero means the replay ran to completion. [Pickup experiment](../../runs/remote/session1-five-piece-20261205-a/REPORT.md)
+Each cell represents a single pickup leg. The piece-specific pickup checkpoints also predicted hold at all four marked lifts. On separate rook recordings the rook candidate closed on 631/635 pre-close observations. The R16 release candidate opened on 4/6 demonstrated rook openings and 3/6 loaded holds. The earlier release model held on all 12. The queen archive has four loaded holds and four opening decisions, all used to train R16. R16 held correctly on all four holds and opened on two of four openings. The earlier release model held on all eight. Fresh queen release demonstrations are a priority. The replay checks each pickup prediction against the archived candidate output and reports both placement policies separately. A replay exit of zero means the replay ran to completion. [Pickup experiment](#archive-1)
 
 ### Collect an independent demonstration
 
@@ -69,4 +71,11 @@ After a failed or uncertain attempt, finish supported shutdown. To record a fres
 "$py" -m "$runner" record-demo king f6 e6 --yaw-deg 0
 ```
 
-The pickup models control the jaw only. Rook uses the R16 release candidate at confirmed support. Queen logs the default placement ACT's prediction and the operator authorizes opening. Bishop, king and pawn use operator release. The attempt summary distinguishes verified pickup, verified ACT release, verified assisted release, first failure and operator outcome. The detailed trace retains the model digest, observations, encoders, decisions and tap targets. [Registered results and current blockers](../../runs/manipulation/supervised-five-piece-act/RESULTS.md)
+The pickup models control the jaw only. Rook uses the R16 release candidate at confirmed support. Queen logs the default placement ACT's prediction and the operator authorizes opening. Bishop, king and pawn use operator release. The attempt summary distinguishes verified pickup, verified ACT release, verified assisted release, first failure and operator outcome. The detailed trace retains the model digest, observations, encoders, decisions and tap targets. [Registered results and current blockers](#archive-2)
+
+## Operator archive paths
+
+These paths are relative to the operator’s checkout.
+
+- <a id="archive-1"></a>Pickup experiment — `runs/remote/session1-five-piece-20261205-a/REPORT.md`
+- <a id="archive-2"></a>Registered results and current blockers — `runs/manipulation/supervised-five-piece-act/RESULTS.md`

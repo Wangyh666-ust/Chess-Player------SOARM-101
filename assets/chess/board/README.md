@@ -60,7 +60,7 @@ compression. Append `-- --render-preview` to refresh `preview.png`.
 ## Materials and markers
 
 White squares, grey surround, glossy black frame and recessed black slit retain
-separate editable materials. Dataset `surface_finishes` can override them.
+separate editable materials in the measured asset.
 
 Ten vector ArUco stickers remain in a separate **ArUco markers** collection.
 Use **Board controls → aruco_enabled** to toggle their viewport/render visibility.
@@ -80,25 +80,13 @@ The builder validates the generated ink vertices against all 40 measured corners
 Paper margins (1.1 mm) and the 0.025 mm surface lift remain estimates; the measured
 coordinates describe the black boundary, not paper/tape edges. The source hash and
 measurement provenance are retained in `dimensions.json`. The source was copied
-from the `robot-calibration` checkout's `configs/board_target.json`; this model does
+from [the measured board target](../../../robot_calibration/configs/board_target.json); this model does
 not require that checkout at render time. Future source measurements must be copied
 into `corners_mm` and the asset regenerated. Changing grid size moves the a1 origin
 but does not rescale the physical marker measurements.
 
 ## Where this model is used
 
-- `vision_eval/photo_synthetic/configs/scene.json` selects this file, scene and
-  **Board controls** object for dataset generation.
-- `render_dataset.py` bakes its evaluated geometry/materials. Shared
-  `board_geometry.py` keeps piece positions, randomization bounds, camera framing
-  and lighting QA aligned with the rectangular grid and playing height.
-- Environment and lighting pilots load the same source asset when rerun.
-- Existing rendered datasets and saved pilot `.blend` scenes are snapshots and
-  do not update themselves.
-- The frozen PyBullet runtime and real-camera calibration use their own geometry
-  or measurement JSON; changing this Blender file does not change them.
-- In the manipulation checkout, `manipulation/board_model.py` exports this asset
-  into a new, pinned simulation query. Its adapter uses the mesh for collision
-  and display, the rectangular grid/slit dimensions for square targets, and
-  evaluated square tops for playing height. See `manipulation/README.md` for
-  commands. Older queries remain unchanged.
+Manipulation exports this measured board into a pinned simulation query. The adapter uses the mesh for collision and display, the rectangular grid and slit for square targets, and evaluated square tops for playing height. Existing queries keep their original geometry. [Export workflow](../../../manipulation/README.md#updated-measured-board)
+
+The Blender dataset generator loads the separate [photographic render board](../render_board/README.md). The frozen PyBullet simulation ships its own geometry, and the real cameras use a [measured board target](../../../robot_calibration/configs/board_target.json) for registration.

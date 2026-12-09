@@ -1,6 +1,6 @@
-# Start here: simulation control
+# Run the frozen PyBullet simulation
 
-This package is for running the virtual arm before working on hardware. Read [CONTROL_HANDOFF.md](../CONTROL_HANDOFF.md) for the workflow, current results, models and parameter limitations.
+This package reproduces the November 10 virtual-arm baseline. Start with the [simulation handoff](../CONTROL_HANDOFF.md) for the recorded results, models and limits. For the physical arm, use the [game setup](../gameplay/README.md) and [manipulation controller guide](../manipulation/README.md).
 
 ## 1. Clone and install
 
@@ -59,7 +59,7 @@ The gate's process result deliberately leaves scientific outcome unknown until r
 
 ## 4. Reproduce the three-game control baseline
 
-The known physical results are **0/10, 10/10, 5/10**. Expect the documented exit/XY blocks to remain until separately corrected; this package does not claim all games pass. The v2 entrypoint has a classification-only fix, not another recorded full-batch physical pass.
+The three recorded simulations completed **0/10, 10/10 and 5/10** actions. The audit identifies the queen’s exit-planning stop and the knight’s landing error. The v2 entry point updates outcome classification. [Recorded three-game evidence](../artifacts/control-20261110/README.md)
 
 The supplied reproduction template fixes the original scenes, moves, physics and budgets. It pins every declared materialized JSON input and runtime Python file. Review its criteria before launch. If you change a source or configuration, prepare a new reviewed version rather than bypassing a hash mismatch.
 
@@ -69,7 +69,7 @@ python simulation/runtime/experiment_review/experiment_gate.py --root . --ledger
 python simulation/runtime/experiment_review/experiment_gate.py --root . --ledger simulation/review/ledger run --record runs/three-games.json
 ```
 
-Allow up to 2,700 seconds for the batch. The scene is headless; detailed files appear under `runs/three-games/`. Each game retains its physical state between actions. Task failures stop that game; program/evidence faults stop the batch. There are no automatic retries. Keep the output and gate logs even when a task stops early.
+Allow up to 2,700 seconds for the batch. The scene is headless; detailed files appear under `runs/three-games/`. The simulator retains the arm and piece state between actions in each game. Task failures stop that game; program/evidence faults stop the batch. There are no automatic retries. Keep the output and gate logs even when a task stops early.
 
 The setup/portability work for this handoff does **not** execute this three-game command. It is provided for the receiving developer's subsequent reproduction.
 

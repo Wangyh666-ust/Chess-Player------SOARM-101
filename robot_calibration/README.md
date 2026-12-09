@@ -66,7 +66,7 @@ bench-specific taught references.
 supervised, unloaded board-relative hovers.** The operator's measurements put
 the 3D position error below 1.43 mm at each tested pose. Follow-up checks
 validated near-board fixed-tip positioning at e4 and f4 within the measured
-scope below.
+scope below. For later pickup, loaded carry and release results, see the [physical knight demo](../bench_sessions/01_reference_and_demo/README.md#two-captures-on-the-bench) and the [supervised per-piece trials](../bench_sessions/03_six_piece_transfers/README.md).
 
 | Check | Recorded result and scope |
 |---|---|

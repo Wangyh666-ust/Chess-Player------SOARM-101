@@ -1,4 +1,6 @@
-# Folding chessboard
+# Folding chessboard for synthetic images
+
+The [Blender dataset generator](../../../vision_eval/photo_synthetic/README.md) loads this photographic reconstruction. Manipulation uses the [separate measured controller board](../board/README.md).
 
 Open `model.blend`, scene **Board • photo reference**. `preview.png` is the Cycles render.
 
@@ -24,10 +26,10 @@ patterns and placement in IMG_4467.JPEG. The board is modeled open; concealed hi
 underside cavities, wear and an opening animation are not reconstructed.
 
 `create.py` generates the scene and validates the square colors, count,
-outer case dimensions and live width control. It also works in a fresh Blender:
+outer case dimensions and live width control. Run from the project root with Blender 4.5 on your PATH:
 
 ```bash
-./.local-blender/start-blender.sh --background --python assets/chess/render_board/create.py
+blender --background --factory-startup --python-exit-code 1 --python assets/chess/render_board/create.py
 ```
 
 Regeneration saves to `model.blend`; save manual edits under another filename
