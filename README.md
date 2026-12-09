@@ -2,6 +2,12 @@
 
 An SO-ARM101 follower plays White against a human. Two cameras estimate the board, Stockfish selects a legal move, and a supervised controller plans a transfer from the measured arm pose. The operator removes captured pieces. The game checks the board after withdrawal before advancing its move history. The repository also contains a frozen PyBullet simulation that runs from known board states and recorded move lists.
 
+## Paper and demo videos
+
+Read [*Dual-View Chessboard State Recognition and Manipulation for an SO-ARM101 Robot*](docs/dual-view-chessboard-state-recognition-and-manipulation-for-an-so-arm101-robot.pdf) by Yuheng Wang, YiQi Lou and Enzo Dos Anjos.
+
+Watch *The Chess Robot* (1:26) for an overview or *Transfer Study* (3:20) to follow the rook and knight transfers in detail. Both edits use game-camera footage from the physical demo. The wrist insets show separate recorded ACT trials, and the final board is reconstructed from the confirmed game score. [Download both videos](https://github.com/Wangyh666-ust/Chess-Player------SOARM-101/releases/tag/chess-robot-demos-v1)
+
 ## Try it offline
 
 From a fresh clone, run these commands at the repository root with Python 3. No package installation, camera, model or arm is needed to verify and unpack the simulation inputs.
